@@ -35,7 +35,7 @@ public class SpaFallbackFilter extends OncePerRequestFilter {
   }
 
   private boolean isStaticAsset(String path) {
-    if (path.startsWith("/app/assets/")) {
+    if (path.startsWith("/app/assets/") || path.startsWith("/assets/") || path.startsWith("/fonts/")) {
       return true;
     }
     int lastSlash = path.lastIndexOf('/');

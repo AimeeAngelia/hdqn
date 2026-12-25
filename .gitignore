@@ -18,6 +18,7 @@ npm-debug.log*
 backend/target/
 backend/logs/
 backend/src/main/resources/static/app/
+backend/src/main/resources/static/assets/
 backend/src/main/resources/static/fonts/
 backend/src/main/resources/static/index.html
 *.jar

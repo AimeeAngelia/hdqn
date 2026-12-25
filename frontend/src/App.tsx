@@ -1,106 +1,42 @@
-import { useCallback, useEffect, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Dropdown, Layout, Menu, Spin } from 'antd'
 import {
-  CalendarOutlined,
-  DashboardOutlined,
-  DatabaseOutlined,
   DownOutlined,
-  FileTextOutlined,
-  FireOutlined,
-  FundOutlined,
-  HistoryOutlined,
   HomeOutlined,
   KeyOutlined,
   LogoutOutlined,
   MenuFoldOutlined,
   MenuUnfoldOutlined,
-  SwapOutlined,
-  TeamOutlined,
-  ToolOutlined,
-  VideoCameraOutlined,
 } from '@ant-design/icons'
 import { authApi } from './api/auth'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import type { User } from './types/common'
 import LoginPage from './pages/auth/LoginPage'
 import ChangePasswordModal from './components/common/ChangePasswordModal'
-import LedgerDashboardPage from './pages/ledger/LedgerDashboardPage'
-import ArticlesPage from './pages/ledger/ArticlesPage'
-import PlansPage from './pages/ledger/PlansPage'
-import EventsPage from './pages/ledger/EventsPage'
-import EquipmentDashboardPage from './pages/equipment/EquipmentDashboardPage'
-import DevicesPage from './pages/equipment/DevicesPage'
-import DeviceDetailPage from './pages/equipment/DeviceDetailPage'
-import BorrowsPage from './pages/equipment/BorrowsPage'
-import RepairsPage from './pages/equipment/RepairsPage'
-import DictsPage from './pages/system/DictsPage'
-import UsersPage from './pages/system/UsersPage'
-import AuditLogsPage from './pages/system/AuditLogsPage'
+import ErrorBoundary from './components/common/ErrorBoundary'
+import RequireRole from './router/RequireRole'
+import { APP_ROUTES, buildMenuItems, resolveSelectedKey } from './router/routes'
 
 const { Sider, Content } = Layout
 
+function PageLoading() {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 320 }}>
+      <Spin size="large" />
+    </div>
+  )
+}
+
 function Shell() {
-  const { user, isAdmin, isManager, canManageEquipment, onLogout } = useAuth()
+  const { user, isAdmin, isManager, onLogout } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [collapsed, setCollapsed] = useState(false)
   const [passwordOpen, setPasswordOpen] = useState(false)
 
-  const selectedKey =
-    [
-      '/ledger/events',
-      '/ledger/plans',
-      '/ledger/articles',
-      '/ledger/dashboard',
-      '/equipment/devices',
-      '/equipment/borrows',
-      '/equipment/repairs',
-      '/equipment/dashboard',
-      '/system/dicts',
-      '/system/users',
-      '/system/logs',
-    ].find((path) => location.pathname.startsWith(path)) ?? '/ledger/dashboard'
-
-  const menuItems = [
-    {
-      type: 'group' as const,
-      label: '工作台账',
-      children: [
-        { key: '/ledger/dashboard', icon: <DashboardOutlined />, label: '工作概览' },
-        { key: '/ledger/articles', icon: <FileTextOutlined />, label: '推文台账' },
-        { key: '/ledger/plans', icon: <CalendarOutlined />, label: '工作计划' },
-        { key: '/ledger/events', icon: <FireOutlined />, label: '大型活动' },
-      ],
-    },
-    {
-      type: 'group' as const,
-      label: '设备管家',
-      children: [
-        { key: '/equipment/dashboard', icon: <FundOutlined />, label: '设备概览' },
-        { key: '/equipment/devices', icon: <VideoCameraOutlined />, label: '设备台账' },
-        { key: '/equipment/borrows', icon: <SwapOutlined />, label: '借还中心' },
-        { key: '/equipment/repairs', icon: <ToolOutlined />, label: '报修管理' },
-      ],
-    },
-    ...(isAdmin || canManageEquipment
-      ? [
-          {
-            type: 'group' as const,
-            label: '系统管理',
-            children: [
-              ...(isAdmin
-                ? [
-                    { key: '/system/dicts', icon: <DatabaseOutlined />, label: '基础字典' },
-                    { key: '/system/users', icon: <TeamOutlined />, label: '用户管理' },
-                  ]
-                : []),
-              { key: '/system/logs', icon: <HistoryOutlined />, label: '审计日志' },
-            ],
-          },
-        ]
-      : []),
-  ]
+  const selectedKey = resolveSelectedKey(location.pathname)
+  const menuItems = useMemo(() => buildMenuItems(user.role), [user.role])
 
   const roleBannerClass = isAdmin ? 'role-admin' : isManager ? 'role-manager' : 'role-user'
   const roleBannerText = isAdmin
@@ -187,21 +123,28 @@ function Shell() {
 
       <Layout>
         <Content className="app-content">
-          <Routes>
-            <Route path="/ledger/dashboard" element={<LedgerDashboardPage />} />
-            <Route path="/ledger/articles" element={<ArticlesPage />} />
-            <Route path="/ledger/plans" element={<PlansPage />} />
-            <Route path="/ledger/events" element={<EventsPage />} />
-            <Route path="/equipment/dashboard" element={<EquipmentDashboardPage />} />
-            <Route path="/equipment/devices" element={<DevicesPage />} />
-            <Route path="/equipment/devices/:id" element={<DeviceDetailPage />} />
-            <Route path="/equipment/borrows" element={<BorrowsPage />} />
-            <Route path="/equipment/repairs" element={<RepairsPage />} />
-            {isAdmin && <Route path="/system/dicts" element={<DictsPage />} />}
-            {isAdmin && <Route path="/system/users" element={<UsersPage />} />}
-            {(isAdmin || canManageEquipment) && <Route path="/system/logs" element={<AuditLogsPage />} />}
-            <Route path="*" element={<Navigate to="/ledger/dashboard" replace />} />
-          </Routes>
+          <ErrorBoundary resetKey={location.pathname}>
+            <Suspense fallback={<PageLoading />}>
+              <Routes>
+                {APP_ROUTES.map(({ path, roles, component: PageComponent }) => (
+                  <Route
+                    key={path}
+                    path={path}
+                    element={
+                      roles ? (
+                        <RequireRole roles={roles}>
+                          <PageComponent />
+                        </RequireRole>
+                      ) : (
+                        <PageComponent />
+                      )
+                    }
+                  />
+                ))}
+                <Route path="*" element={<Navigate to="/ledger/dashboard" replace />} />
+              </Routes>
+            </Suspense>
+          </ErrorBoundary>
         </Content>
       </Layout>
 

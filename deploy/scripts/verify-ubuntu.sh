@@ -11,8 +11,8 @@ npm run build
 
 echo "==> 2/4 后端 JUnit 5 集成测试与打包"
 cd "$ROOT/backend"
-mvn -B test
-mvn -B -DskipTests package
+./mvnw -B test
+./mvnw -B -DskipTests package
 
 echo "==> 3/4 Docker Compose 构建并启动"
 cd "$ROOT/deploy"
