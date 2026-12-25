@@ -1,0 +1,17 @@
+[Unit]
+Description=HENU Youth Unified Management Platform
+After=network.target mysql.service
+
+[Service]
+Type=simple
+User=qingmei
+Group=qingmei
+WorkingDirectory=/opt/henu-youth
+EnvironmentFile=/opt/henu-youth/henu-youth.env
+ExecStart=/usr/bin/java -Xms256m -Xmx512m -XX:+UseG1GC -jar /opt/henu-youth/henu-youth-platform.jar
+Restart=always
+RestartSec=5
+SuccessExitStatus=143
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,79 @@
+server:
+  port: ${PORT:8080}
+  address: ${HOST:0.0.0.0}
+  forward-headers-strategy: framework
+  shutdown: graceful
+  compression:
+    enabled: true
+    mime-types: text/html,text/css,application/javascript,text/javascript,application/json,image/svg+xml
+  tomcat:
+    threads:
+      max: ${SERVER_MAX_THREADS:200}
+    max-http-form-post-size: 20MB
+    max-swallow-size: 20MB
+  error:
+    include-message: never
+    include-stacktrace: never
+
+spring:
+  application:
+    name: henu-youth-platform
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  datasource:
+    url: jdbc:mysql://${DB_HOST:127.0.0.1}:${DB_PORT:3306}/${DB_NAME:henu_youth}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=${DB_USE_SSL:false}&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true
+    username: ${DB_USER:qingmei}
+    password: ${DB_PASSWORD:qingmei2026}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:12}
+      minimum-idle: 2
+      connection-timeout: 10000
+      idle-timeout: 60000
+      pool-name: henu-youth-pool
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+    encoding: UTF-8
+  sql:
+    init:
+      mode: never
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+    default-property-inclusion: always
+    serialization:
+      write-dates-as-timestamps: false
+    deserialization:
+      fail-on-unknown-properties: false
+  mvc:
+    problemdetails:
+      enabled: false
+  web:
+    resources:
+      add-mappings: true
+      cache:
+        cachecontrol:
+          max-age: 7d
+          cache-public: true
+
+app:
+  # 首次启动若 users 表为空，使用该口令创建初始管理员 admin
+  password: ${APP_PASSWORD:QmAdmin2026}
+  # 会话 Cookie HMAC-SHA256 签名密钥，生产环境务必修改为随机长字符串
+  secret: ${APP_SECRET:change-me-in-production-henu-youth-2026}
+  timezone: ${APP_TZ:Asia/Shanghai}
+  # auto / always / never —— 反代 HTTPS 时 auto 会依据 X-Forwarded-Proto 自动开启 Secure
+  cookie-secure: ${APP_COOKIE_SECURE:auto}
+  session-days: ${APP_SESSION_DAYS:7}
+  login-window-minutes: ${APP_LOGIN_WINDOW_MINUTES:10}
+  login-max-failures: ${APP_LOGIN_MAX_FAILURES:10}
+  # 可选 CORS 白名单，逗号分隔；同源部署留空即可
+  cors-allow-origin: ${APP_CORS:}
+  # 首次启动若字典表为空，是否写入默认部门/设备分类/存放位置
+  seed-default-dicts: ${APP_SEED_DICTS:true}
+
+logging:
+  level:
+    root: ${LOG_LEVEL:info}
+    cn.edu.henu.youth: ${APP_LOG_LEVEL:info}
+    org.flywaydb: info
