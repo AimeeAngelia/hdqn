@@ -1,6 +1,7 @@
 package cn.edu.henu.hdqn.system.user;
 
 import cn.edu.henu.hdqn.security.AuthUser;
+import cn.edu.henu.hdqn.security.SystemRegistry;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -8,8 +9,13 @@ import java.sql.Timestamp;
 import java.sql.Types;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
@@ -26,34 +32,72 @@ public class UserRepository {
 
   public Optional<AuthUser> findAuthByUsername(String username) {
     List<AuthUser> rows = jdbc.query(
-        "SELECT id, username, display_name, password_hash, role, department_id, phone, active, created_at"
+        "SELECT id, username, display_name, password_hash, is_super_admin, department_id, phone, active, created_at"
             + " FROM users WHERE username = ?",
-        (rs, rowNum) -> mapAuth(rs), username);
-    return rows.isEmpty() ? Optional.empty() : Optional.of(rows.get(0));
+        (rs, rowNum) -> mapAuthBase(rs), username);
+    if (rows.isEmpty()) {
+      return Optional.empty();
+    }
+    AuthUser base = rows.get(0);
+    return Optional.of(withRoles(base, loadRoles(base.id())));
   }
 
   public Optional<AuthUser> findAuthById(long id) {
     List<AuthUser> rows = jdbc.query(
-        "SELECT id, username, display_name, password_hash, role, department_id, phone, active, created_at"
+        "SELECT id, username, display_name, password_hash, is_super_admin, department_id, phone, active, created_at"
             + " FROM users WHERE id = ?",
-        (rs, rowNum) -> mapAuth(rs), id);
-    return rows.isEmpty() ? Optional.empty() : Optional.of(rows.get(0));
+        (rs, rowNum) -> mapAuthBase(rs), id);
+    if (rows.isEmpty()) {
+      return Optional.empty();
+    }
+    AuthUser base = rows.get(0);
+    return Optional.of(withRoles(base, loadRoles(base.id())));
   }
 
-  public UserView findViewById(long id) {
+  public Long findIdByUsername(String username) {
+    List<Long> ids = jdbc.queryForList("SELECT id FROM users WHERE username = ?", Long.class, username);
+    return ids.isEmpty() ? null : ids.get(0);
+  }
+
+  public UserView findViewById(long id, String scope) {
     List<UserView> rows = jdbc.query("""
-        SELECT u.id, u.username, u.display_name, u.role, u.department_id, d.name AS department_name,
+        SELECT u.id, u.username, u.display_name, u.is_super_admin, u.department_id, d.name AS department_name,
                u.phone, u.active, u.created_at, u.updated_at
         FROM users u
         LEFT JOIN departments d ON d.id = u.department_id
         WHERE u.id = ?
-        """, (rs, rowNum) -> mapView(rs), id);
-    return rows.isEmpty() ? null : rows.get(0);
+        """, (rs, rowNum) -> mapViewBase(rs), id);
+    if (rows.isEmpty()) {
+      return null;
+    }
+    UserView base = rows.get(0);
+    Map<String, String> roles = loadRoles(base.id());
+    return enrichView(base, roles, scope);
   }
 
-  public List<UserView> list(String keyword, String role) {
+  public List<UserView> listByScope(String scope, String keyword, String role, Long departmentId, Boolean active) {
     List<String> where = new ArrayList<>();
     List<Object> params = new ArrayList<>();
+    String joinSql = "";
+
+    if (!SystemRegistry.ADMIN.equals(scope)) {
+      joinSql = " INNER JOIN user_system_roles usr ON usr.user_id = u.id AND usr.system_code = ?";
+      params.add(scope);
+      where.add("u.is_super_admin = 0");
+      if (role != null && !role.isBlank() && !"all".equalsIgnoreCase(role.trim())) {
+        where.add("usr.role = ?");
+        params.add(role.trim().toLowerCase());
+      }
+    } else if (role != null && !role.isBlank() && !"all".equalsIgnoreCase(role.trim())) {
+      String rf = role.trim().toLowerCase();
+      if (SystemRegistry.ROLE_SUPER_ADMIN.equals(rf)) {
+        where.add("u.is_super_admin = 1");
+      } else {
+        where.add("EXISTS (SELECT 1 FROM user_system_roles ur WHERE ur.user_id = u.id AND ur.role = ?)");
+        params.add(rf);
+      }
+    }
+
     if (keyword != null && !keyword.isBlank()) {
       String like = "%" + keyword.trim() + "%";
       where.add("(u.username LIKE ? OR u.display_name LIKE ? OR COALESCE(u.phone, '') LIKE ?)");
@@ -61,17 +105,32 @@ public class UserRepository {
       params.add(like);
       params.add(like);
     }
-    if (role != null && !role.isBlank() && !"all".equalsIgnoreCase(role.trim())) {
-      where.add("u.role = ?");
-      params.add(role.trim());
+    if (departmentId != null) {
+      where.add("u.department_id = ?");
+      params.add(departmentId);
     }
+    if (active != null) {
+      where.add("u.active = ?");
+      params.add(active ? 1 : 0);
+    }
+
     String cond = where.isEmpty() ? "" : " WHERE " + String.join(" AND ", where);
-    return jdbc.query("""
-        SELECT u.id, u.username, u.display_name, u.role, u.department_id, d.name AS department_name,
+    List<UserView> bases = jdbc.query("""
+        SELECT u.id, u.username, u.display_name, u.is_super_admin, u.department_id, d.name AS department_name,
                u.phone, u.active, u.created_at, u.updated_at
         FROM users u
         LEFT JOIN departments d ON d.id = u.department_id
-        """ + cond + " ORDER BY u.id ASC", (rs, rowNum) -> mapView(rs), params.toArray());
+        """ + joinSql + cond + " ORDER BY u.id ASC", (rs, rowNum) -> mapViewBase(rs), params.toArray());
+
+    if (bases.isEmpty()) {
+      return List.of();
+    }
+    Map<Long, Map<String, String>> rolesByUser = loadRolesForUsers(bases.stream().map(UserView::id).toList());
+    List<UserView> result = new ArrayList<>(bases.size());
+    for (UserView base : bases) {
+      result.add(enrichView(base, rolesByUser.getOrDefault(base.id(), Map.of()), scope));
+    }
+    return result;
   }
 
   public boolean existsByUsername(String username) {
@@ -89,24 +148,43 @@ public class UserRepository {
     return count == null ? 0 : count;
   }
 
-  public long countActiveAdmins() {
-    Long count = jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE role = 'admin' AND active = 1", Long.class);
+  public long countActiveSuperAdmins() {
+    Long count = jdbc.queryForObject(
+        "SELECT COUNT(*) FROM users WHERE is_super_admin = 1 AND active = 1", Long.class);
     return count == null ? 0 : count;
   }
 
-  public long insert(String username, String displayName, String passwordHash, String role,
-      Long departmentId, String phone, boolean active, LocalDateTime now) {
+  public long countActiveBySystem(String systemCode) {
+    Long count = jdbc.queryForObject("""
+        SELECT COUNT(*) FROM user_system_roles usr
+        INNER JOIN users u ON u.id = usr.user_id
+        WHERE usr.system_code = ? AND u.active = 1 AND u.is_super_admin = 0
+        """, Long.class, systemCode);
+    return count == null ? 0 : count;
+  }
+
+  public long countActiveSystemAdmins(String systemCode) {
+    Long count = jdbc.queryForObject("""
+        SELECT COUNT(*) FROM user_system_roles usr
+        INNER JOIN users u ON u.id = usr.user_id
+        WHERE usr.system_code = ? AND usr.role = 'admin' AND u.active = 1 AND u.is_super_admin = 0
+        """, Long.class, systemCode);
+    return count == null ? 0 : count;
+  }
+
+  public long insert(String username, String displayName, String passwordHash, boolean superAdmin,
+      Long departmentId, String phone, boolean active, Map<String, String> systemRoles, LocalDateTime now) {
     KeyHolder keys = new GeneratedKeyHolder();
     jdbc.update(connection -> {
       PreparedStatement ps = connection.prepareStatement("""
           INSERT INTO users
-            (username, display_name, password_hash, role, department_id, phone, active, created_at, updated_at)
+            (username, display_name, password_hash, is_super_admin, department_id, phone, active, created_at, updated_at)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
           """, new String[] {"id"});
       ps.setString(1, username);
       ps.setString(2, displayName);
       ps.setString(3, passwordHash);
-      ps.setString(4, role);
+      ps.setInt(4, superAdmin ? 1 : 0);
       if (departmentId == null) {
         ps.setNull(5, Types.BIGINT);
       } else {
@@ -119,15 +197,27 @@ public class UserRepository {
       return ps;
     }, keys);
     Number key = keys.getKey();
-    return key == null ? 0 : key.longValue();
+    long userId = key == null ? 0 : key.longValue();
+    if (userId > 0 && systemRoles != null && !systemRoles.isEmpty()) {
+      replaceSystemRoles(userId, systemRoles, now);
+    }
+    return userId;
   }
 
-  public void update(long id, String displayName, String role, Long departmentId, String phone,
+  public void update(long id, String displayName, boolean superAdmin, Long departmentId, String phone,
       boolean active, LocalDateTime now) {
     jdbc.update("""
-        UPDATE users SET display_name = ?, role = ?, department_id = ?, phone = ?, active = ?, updated_at = ?
+        UPDATE users SET display_name = ?, is_super_admin = ?, department_id = ?, phone = ?, active = ?, updated_at = ?
         WHERE id = ?
-        """, displayName, role, departmentId, phone, active ? 1 : 0, Timestamp.valueOf(now), id);
+        """, displayName, superAdmin ? 1 : 0, departmentId, phone, active ? 1 : 0, Timestamp.valueOf(now), id);
+  }
+
+  public void updateProfile(long id, String displayName, Long departmentId, String phone,
+      boolean active, LocalDateTime now) {
+    jdbc.update("""
+        UPDATE users SET display_name = ?, department_id = ?, phone = ?, active = ?, updated_at = ?
+        WHERE id = ?
+        """, displayName, departmentId, phone, active ? 1 : 0, Timestamp.valueOf(now), id);
   }
 
   public void updatePassword(long id, String passwordHash, LocalDateTime now) {
@@ -139,7 +229,63 @@ public class UserRepository {
     jdbc.update("DELETE FROM users WHERE id = ?", id);
   }
 
-  private AuthUser mapAuth(ResultSet rs) throws SQLException {
+  public Map<String, String> loadRoles(long userId) {
+    Map<String, String> roles = new LinkedHashMap<>();
+    jdbc.query(
+        "SELECT system_code, role FROM user_system_roles WHERE user_id = ? ORDER BY system_code ASC",
+        rs -> {
+          roles.put(rs.getString("system_code"), rs.getString("role"));
+        },
+        userId);
+    return roles;
+  }
+
+  public void replaceSystemRoles(long userId, Map<String, String> systemRoles, LocalDateTime now) {
+    jdbc.update("DELETE FROM user_system_roles WHERE user_id = ?", userId);
+    if (systemRoles == null || systemRoles.isEmpty()) {
+      return;
+    }
+    Timestamp ts = Timestamp.valueOf(now);
+    for (Map.Entry<String, String> entry : systemRoles.entrySet()) {
+      jdbc.update("""
+          INSERT INTO user_system_roles (user_id, system_code, role, created_at)
+          VALUES (?, ?, ?, ?)
+          """, userId, entry.getKey(), entry.getValue(), ts);
+    }
+  }
+
+  public void upsertSystemRole(long userId, String systemCode, String role, LocalDateTime now) {
+    int updated = jdbc.update(
+        "UPDATE user_system_roles SET role = ? WHERE user_id = ? AND system_code = ?",
+        role, userId, systemCode);
+    if (updated == 0) {
+      jdbc.update("""
+          INSERT INTO user_system_roles (user_id, system_code, role, created_at)
+          VALUES (?, ?, ?, ?)
+          """, userId, systemCode, role, Timestamp.valueOf(now));
+    }
+  }
+
+  public void deleteSystemRole(long userId, String systemCode) {
+    jdbc.update("DELETE FROM user_system_roles WHERE user_id = ? AND system_code = ?", userId, systemCode);
+  }
+
+  private Map<Long, Map<String, String>> loadRolesForUsers(List<Long> userIds) {
+    String placeholders = userIds.stream().map(id -> "?").collect(Collectors.joining(","));
+    Map<Long, Map<String, String>> grouped = new HashMap<>();
+    jdbc.query(
+        "SELECT user_id, system_code, role FROM user_system_roles WHERE user_id IN (" + placeholders
+            + ") ORDER BY system_code ASC",
+        rs -> {
+          long uid = rs.getLong("user_id");
+          grouped.computeIfAbsent(uid, k -> new LinkedHashMap<>())
+              .put(rs.getString("system_code"), rs.getString("role"));
+        },
+        userIds.toArray());
+    return grouped;
+  }
+
+  private AuthUser mapAuthBase(ResultSet rs) throws SQLException {
     long deptRaw = rs.getLong("department_id");
     Long deptId = rs.wasNull() ? null : deptRaw;
     Timestamp created = rs.getTimestamp("created_at");
@@ -147,7 +293,8 @@ public class UserRepository {
         rs.getLong("id"),
         rs.getString("username"),
         rs.getString("display_name"),
-        rs.getString("role"),
+        rs.getInt("is_super_admin") == 1,
+        Map.of(),
         deptId,
         rs.getString("phone"),
         rs.getInt("active") == 1,
@@ -155,7 +302,12 @@ public class UserRepository {
         rs.getString("password_hash"));
   }
 
-  private UserView mapView(ResultSet rs) throws SQLException {
+  private AuthUser withRoles(AuthUser base, Map<String, String> roles) {
+    return new AuthUser(base.id(), base.username(), base.displayName(), base.superAdmin(), roles,
+        base.departmentId(), base.phone(), base.active(), base.createdAt(), base.passwordHash());
+  }
+
+  private UserView mapViewBase(ResultSet rs) throws SQLException {
     long deptRaw = rs.getLong("department_id");
     Long deptId = rs.wasNull() ? null : deptRaw;
     Timestamp created = rs.getTimestamp("created_at");
@@ -164,12 +316,42 @@ public class UserRepository {
         rs.getLong("id"),
         rs.getString("username"),
         rs.getString("display_name"),
-        rs.getString("role"),
+        rs.getInt("is_super_admin") == 1,
+        Map.of(),
+        null,
+        false,
         deptId,
         rs.getString("department_name"),
         rs.getString("phone"),
         rs.getInt("active") == 1,
         created == null ? null : created.toLocalDateTime(),
         updated == null ? null : updated.toLocalDateTime());
+  }
+
+  private UserView enrichView(UserView base, Map<String, String> roles, String scope) {
+    Map<String, String> safeRoles = Collections.unmodifiableMap(new LinkedHashMap<>(roles));
+    boolean isGlobal = SystemRegistry.ADMIN.equals(scope);
+    // 子系统视角不暴露其他系统的具体角色，仅告知是否跨系统共享
+    Map<String, String> visibleRoles = isGlobal
+        ? safeRoles
+        : (safeRoles.containsKey(scope) ? Map.of(scope, safeRoles.get(scope)) : Map.of());
+    String scopeRole = base.superAdmin()
+        ? SystemRegistry.ROLE_SUPER_ADMIN
+        : (isGlobal ? null : safeRoles.get(scope));
+    boolean shared = !isGlobal && safeRoles.size() > 1;
+    return new UserView(
+        base.id(),
+        base.username(),
+        base.displayName(),
+        base.superAdmin(),
+        visibleRoles,
+        scopeRole,
+        shared,
+        base.departmentId(),
+        base.departmentName(),
+        base.phone(),
+        base.active(),
+        base.createdAt(),
+        base.updatedAt());
   }
 }

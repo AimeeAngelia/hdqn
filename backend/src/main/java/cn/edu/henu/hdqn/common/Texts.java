@@ -17,9 +17,10 @@ public final class Texts {
       "published", "已发表");
 
   public static final Map<String, String> ROLE_LABEL = Map.of(
+      "super_admin", "总系统管理员",
       "admin", "管理员",
       "manager", "设备库管",
-      "user", "普通用户");
+      "member", "普通成员");
 
   private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd");
 

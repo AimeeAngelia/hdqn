@@ -5,7 +5,8 @@ import cn.edu.henu.hdqn.common.PageResponse;
 import cn.edu.henu.hdqn.security.AuthInterceptor;
 import cn.edu.henu.hdqn.security.AuthUser;
 import cn.edu.henu.hdqn.security.ClientIp;
-import cn.edu.henu.hdqn.security.RequireRole;
+import cn.edu.henu.hdqn.security.RequireSystem;
+import cn.edu.henu.hdqn.security.SystemRegistry;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/equipment/repairs")
+@RequireSystem(SystemRegistry.EQUIPMENT)
 public class RepairController {
 
   private final RepairService repairs;
@@ -47,7 +49,7 @@ public class RepairController {
   }
 
   @PostMapping("/{id}/resolve")
-  @RequireRole({"admin", "manager"})
+  @RequireSystem(value = SystemRegistry.EQUIPMENT, roles = {"admin", "manager"})
   public ApiResponse<Void> resolve(
       @PathVariable long id,
       @RequestBody(required = false) RepairService.RepairResolveInput input,
@@ -58,7 +60,7 @@ public class RepairController {
   }
 
   @DeleteMapping("/{id}")
-  @RequireRole({"admin"})
+  @RequireSystem(value = SystemRegistry.EQUIPMENT, roles = {"admin"})
   public ApiResponse<Void> delete(
       @PathVariable long id,
       @RequestAttribute(AuthInterceptor.CURRENT_USER) AuthUser user,

@@ -1,10 +1,15 @@
 import { createContext, useContext } from 'react'
-import type { User } from '../types/common'
+import type { Role, SystemCode, User } from '../types/common'
 
 export interface AuthContextValue {
   user: User
-  isAdmin: boolean
-  isManager: boolean
+  isSuperAdmin: boolean
+  accessibleSystems: SystemCode[]
+  roleIn: (system: SystemCode) => Role | null
+  hasSystemAccess: (system: SystemCode) => boolean
+  isSystemAdmin: (system: SystemCode) => boolean
+  isLedgerAdmin: boolean
+  isEquipmentAdmin: boolean
   canManageEquipment: boolean
   onLogout: () => void
 }

@@ -40,7 +40,7 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
 
   private handleGoHome = (): void => {
     this.setState({ hasError: false, message: '' })
-    window.location.href = '/app/ledger/dashboard'
+    window.location.href = '/app/'
   }
 
   render(): ReactNode {

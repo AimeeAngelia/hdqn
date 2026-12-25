@@ -65,17 +65,23 @@ public class AuthController {
 
     if (!valid) {
       limiter.recordFailure(ip);
-      audit.log("auth", null, "auth.login_failed", "auth", null,
+      audit.log(SystemRegistry.ADMIN, "auth", null, "auth.login_failed", "auth", null,
           "登录失败：" + username + (found.isPresent() && !found.get().active() ? "（账号已停用）" : ""), null, ip);
       throw ApiException.unauthorized("用户名或口令不正确，或账号已停用");
     }
 
     AuthUser user = found.get();
+    if (!user.superAdmin() && user.systemRoles().isEmpty()) {
+      audit.log(SystemRegistry.ADMIN, "auth", user, "auth.login_denied", "auth", user.id(),
+          "登录被拒：账号未分配任何子系统权限", null, ip);
+      throw ApiException.forbidden("该账号尚未分配任何子系统权限，请联系管理员");
+    }
+
     limiter.reset(ip);
     String token = sessions.createToken(user.id());
     response.addHeader(HttpHeaders.SET_COOKIE, sessions.sessionCookie(token, request).toString());
 
-    audit.log("auth", user, "auth.login", "auth", user.id(), "登录平台", null, ip);
+    audit.log(user.primarySystemCode(), "auth", user, "auth.login", "auth", user.id(), "登录平台", null, ip);
     return ApiResponse.ok(user.toPublic());
   }
 
@@ -84,7 +90,8 @@ public class AuthController {
     sessions.tokenFrom(request)
         .flatMap(sessions::readToken)
         .flatMap(users::findAuthById)
-        .ifPresent(user -> audit.log("auth", user, "auth.logout", "auth", user.id(), "退出登录", null, ClientIp.of(request)));
+        .ifPresent(user -> audit.log(user.primarySystemCode(), "auth", user, "auth.logout", "auth",
+            user.id(), "退出登录", null, ClientIp.of(request)));
     response.addHeader(HttpHeaders.SET_COOKIE, sessions.clearCookie(request).toString());
     return ApiResponse.ok();
   }
@@ -106,7 +113,8 @@ public class AuthController {
       throw ApiException.badRequest("新口令不能与原口令相同");
     }
     users.updatePassword(user.id(), passwords.encode(input.newPassword()), clock.now());
-    audit.log("auth", user, "auth.change_password", "user", user.id(), "修改了个人登录口令", null, ClientIp.of(request));
+    audit.log(user.primarySystemCode(), "auth", user, "auth.change_password", "user",
+        user.id(), "修改了个人登录口令", null, ClientIp.of(request));
     return ApiResponse.ok();
   }
 }

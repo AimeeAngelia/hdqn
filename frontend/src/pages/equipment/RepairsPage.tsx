@@ -8,7 +8,7 @@ import { RepairStatusTag } from '../../lib/labels'
 import type { DeviceOption, RepairRecord } from '../../types/equipment'
 
 export default function RepairsPage() {
-  const { isAdmin, canManageEquipment } = useAuth()
+  const { isEquipmentAdmin, canManageEquipment } = useAuth()
   const [items, setItems] = useState<RepairRecord[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
@@ -122,7 +122,7 @@ export default function RepairsPage() {
               完成维修
             </Button>
           )}
-          {isAdmin && (
+          {isEquipmentAdmin && (
             <Popconfirm title="确认删除该维修工单？" onConfirm={() => handleDelete(r.id)}>
               <Button type="link" size="small" danger>
                 删除

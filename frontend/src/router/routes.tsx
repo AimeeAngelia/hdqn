@@ -1,6 +1,7 @@
-import { lazy, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react'
+import { lazy, type ReactNode } from 'react'
 import type { MenuProps } from 'antd'
 import {
+  AppstoreOutlined,
   CalendarOutlined,
   DashboardOutlined,
   DatabaseOutlined,
@@ -13,133 +14,233 @@ import {
   ToolOutlined,
   VideoCameraOutlined,
 } from '@ant-design/icons'
-import type { Role } from '../types/common'
+import type { SystemCode, SystemRole } from '../types/common'
+import type { AuthContextValue } from '../context/AuthContext'
 
-export type RouteGroup = '工作台账' | '设备管家' | '系统管理'
+const AdminOverviewPage = lazy(() => import('../pages/admin/AdminOverviewPage'))
+const LedgerDashboardPage = lazy(() => import('../pages/ledger/LedgerDashboardPage'))
+const ArticlesPage = lazy(() => import('../pages/ledger/ArticlesPage'))
+const PlansPage = lazy(() => import('../pages/ledger/PlansPage'))
+const EventsPage = lazy(() => import('../pages/ledger/EventsPage'))
+const EquipmentDashboardPage = lazy(() => import('../pages/equipment/EquipmentDashboardPage'))
+const DevicesPage = lazy(() => import('../pages/equipment/DevicesPage'))
+const DeviceDetailPage = lazy(() => import('../pages/equipment/DeviceDetailPage'))
+const BorrowsPage = lazy(() => import('../pages/equipment/BorrowsPage'))
+const RepairsPage = lazy(() => import('../pages/equipment/RepairsPage'))
+const DictsPage = lazy(() => import('../pages/system/DictsPage'))
+const UsersPage = lazy(() => import('../pages/system/UsersPage'))
+const AuditLogsPage = lazy(() => import('../pages/system/AuditLogsPage'))
 
 export interface AppRouteConfig {
   path: string
-  group: RouteGroup
+  system: SystemCode
+  group: string
   label: string
   icon?: ReactNode
-  roles?: Role[]
+  roles?: SystemRole[]
   hideInMenu?: boolean
   activeMenuKey?: string
-  component: LazyExoticComponent<ComponentType>
+  render: () => ReactNode
 }
 
-export const MENU_GROUPS: RouteGroup[] = ['工作台账', '设备管家', '系统管理']
-
 export const APP_ROUTES: AppRouteConfig[] = [
+  // ===== 平台总控台（仅总系统管理员） =====
+  {
+    path: '/admin/overview',
+    system: 'admin',
+    group: '平台总控',
+    label: '总控概览',
+    icon: <AppstoreOutlined />,
+    render: () => <AdminOverviewPage />,
+  },
+  {
+    path: '/admin/users',
+    system: 'admin',
+    group: '平台治理',
+    label: '全部人员与账号',
+    icon: <TeamOutlined />,
+    render: () => <UsersPage scope="admin" />,
+  },
+  {
+    path: '/admin/dicts',
+    system: 'admin',
+    group: '平台治理',
+    label: '全平台字典',
+    icon: <DatabaseOutlined />,
+    render: () => <DictsPage scope="admin" />,
+  },
+  {
+    path: '/admin/logs',
+    system: 'admin',
+    group: '平台治理',
+    label: '全站审计日志',
+    icon: <HistoryOutlined />,
+    render: () => <AuditLogsPage scope="admin" />,
+  },
+
+  // ===== 工作台账 =====
   {
     path: '/ledger/dashboard',
-    group: '工作台账',
+    system: 'ledger',
+    group: '业务工作台',
     label: '工作概览',
     icon: <DashboardOutlined />,
-    component: lazy(() => import('../pages/ledger/LedgerDashboardPage')),
+    render: () => <LedgerDashboardPage />,
   },
   {
     path: '/ledger/articles',
-    group: '工作台账',
+    system: 'ledger',
+    group: '业务工作台',
     label: '推文台账',
     icon: <FileTextOutlined />,
-    component: lazy(() => import('../pages/ledger/ArticlesPage')),
+    render: () => <ArticlesPage />,
   },
   {
     path: '/ledger/plans',
-    group: '工作台账',
+    system: 'ledger',
+    group: '业务工作台',
     label: '工作计划',
     icon: <CalendarOutlined />,
-    component: lazy(() => import('../pages/ledger/PlansPage')),
+    render: () => <PlansPage />,
   },
   {
     path: '/ledger/events',
-    group: '工作台账',
+    system: 'ledger',
+    group: '业务工作台',
     label: '大型活动',
     icon: <FireOutlined />,
-    component: lazy(() => import('../pages/ledger/EventsPage')),
+    render: () => <EventsPage />,
   },
   {
+    path: '/ledger/users',
+    system: 'ledger',
+    group: '台账系统管理',
+    label: '台账人员管理',
+    icon: <TeamOutlined />,
+    roles: ['admin'],
+    render: () => <UsersPage scope="ledger" />,
+  },
+  {
+    path: '/ledger/dicts',
+    system: 'ledger',
+    group: '台账系统管理',
+    label: '计划分类字典',
+    icon: <DatabaseOutlined />,
+    roles: ['admin'],
+    render: () => <DictsPage scope="ledger" />,
+  },
+  {
+    path: '/ledger/logs',
+    system: 'ledger',
+    group: '台账系统管理',
+    label: '台账审计日志',
+    icon: <HistoryOutlined />,
+    roles: ['admin'],
+    render: () => <AuditLogsPage scope="ledger" />,
+  },
+
+  // ===== 设备管家 =====
+  {
     path: '/equipment/dashboard',
-    group: '设备管家',
+    system: 'equipment',
+    group: '业务工作台',
     label: '设备概览',
     icon: <FundOutlined />,
-    component: lazy(() => import('../pages/equipment/EquipmentDashboardPage')),
+    render: () => <EquipmentDashboardPage />,
   },
   {
     path: '/equipment/devices',
-    group: '设备管家',
+    system: 'equipment',
+    group: '业务工作台',
     label: '设备台账',
     icon: <VideoCameraOutlined />,
-    component: lazy(() => import('../pages/equipment/DevicesPage')),
+    render: () => <DevicesPage />,
   },
   {
     path: '/equipment/devices/:id',
-    group: '设备管家',
+    system: 'equipment',
+    group: '业务工作台',
     label: '设备详情',
     hideInMenu: true,
     activeMenuKey: '/equipment/devices',
-    component: lazy(() => import('../pages/equipment/DeviceDetailPage')),
+    render: () => <DeviceDetailPage />,
   },
   {
     path: '/equipment/borrows',
-    group: '设备管家',
+    system: 'equipment',
+    group: '业务工作台',
     label: '借还中心',
     icon: <SwapOutlined />,
-    component: lazy(() => import('../pages/equipment/BorrowsPage')),
+    render: () => <BorrowsPage />,
   },
   {
     path: '/equipment/repairs',
-    group: '设备管家',
+    system: 'equipment',
+    group: '业务工作台',
     label: '报修管理',
     icon: <ToolOutlined />,
-    component: lazy(() => import('../pages/equipment/RepairsPage')),
+    render: () => <RepairsPage />,
   },
   {
-    path: '/system/dicts',
-    group: '系统管理',
-    label: '基础字典',
-    icon: <DatabaseOutlined />,
-    roles: ['admin'],
-    component: lazy(() => import('../pages/system/DictsPage')),
-  },
-  {
-    path: '/system/users',
-    group: '系统管理',
-    label: '用户管理',
+    path: '/equipment/users',
+    system: 'equipment',
+    group: '设备系统管理',
+    label: '设备人员管理',
     icon: <TeamOutlined />,
     roles: ['admin'],
-    component: lazy(() => import('../pages/system/UsersPage')),
+    render: () => <UsersPage scope="equipment" />,
   },
   {
-    path: '/system/logs',
-    group: '系统管理',
-    label: '审计日志',
+    path: '/equipment/dicts',
+    system: 'equipment',
+    group: '设备系统管理',
+    label: '设备字典管理',
+    icon: <DatabaseOutlined />,
+    roles: ['admin'],
+    render: () => <DictsPage scope="equipment" />,
+  },
+  {
+    path: '/equipment/logs',
+    system: 'equipment',
+    group: '设备系统管理',
+    label: '设备审计日志',
     icon: <HistoryOutlined />,
     roles: ['admin', 'manager'],
-    component: lazy(() => import('../pages/system/AuditLogsPage')),
+    render: () => <AuditLogsPage scope="equipment" />,
   },
 ]
 
-export function buildMenuItems(role: Role): NonNullable<MenuProps['items']> {
-  const items: NonNullable<MenuProps['items']> = []
-  for (const group of MENU_GROUPS) {
-    const children = APP_ROUTES.filter(
-      (route) => !route.hideInMenu && route.group === group && (!route.roles || route.roles.includes(role)),
-    ).map((route) => ({
+export function buildMenuItems(auth: AuthContextValue, activeSystem: SystemCode): NonNullable<MenuProps['items']> {
+  const routes = APP_ROUTES.filter((route) => {
+    if (route.hideInMenu || route.system !== activeSystem) return false
+    if (auth.isSuperAdmin) return true
+    if (!auth.hasSystemAccess(route.system)) return false
+    if (route.roles && route.roles.length > 0) {
+      const role = auth.roleIn(route.system)
+      return Boolean(role && route.roles.includes(role as SystemRole))
+    }
+    return true
+  })
+
+  const groupOrder: string[] = []
+  const grouped = new Map<string, NonNullable<MenuProps['items']>>()
+  for (const route of routes) {
+    if (!grouped.has(route.group)) {
+      groupOrder.push(route.group)
+      grouped.set(route.group, [])
+    }
+    grouped.get(route.group)!.push({
       key: route.path,
       icon: route.icon,
       label: route.label,
-    }))
-    if (children.length > 0) {
-      items.push({
-        type: 'group',
-        label: group,
-        children,
-      })
-    }
+    })
   }
-  return items
+
+  return groupOrder.map((group) => ({
+    type: 'group' as const,
+    label: group,
+    children: grouped.get(group)!,
+  }))
 }
 
 export function resolveSelectedKey(pathname: string): string {
@@ -147,5 +248,5 @@ export function resolveSelectedKey(pathname: string): string {
     const base = route.path.split('/:')[0]
     return pathname === base || pathname.startsWith(`${base}/`)
   })
-  return matched?.activeMenuKey ?? matched?.path ?? '/ledger/dashboard'
+  return matched?.activeMenuKey ?? matched?.path ?? ''
 }

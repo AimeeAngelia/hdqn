@@ -8,6 +8,8 @@ import cn.edu.henu.hdqn.equipment.device.DeviceRepository;
 import cn.edu.henu.hdqn.equipment.repair.RepairRepository;
 import cn.edu.henu.hdqn.security.AuthInterceptor;
 import cn.edu.henu.hdqn.security.AuthUser;
+import cn.edu.henu.hdqn.security.RequireSystem;
+import cn.edu.henu.hdqn.security.SystemRegistry;
 import cn.edu.henu.hdqn.system.audit.AuditLogView;
 import cn.edu.henu.hdqn.system.audit.AuditService;
 import cn.edu.henu.hdqn.system.user.UserRepository;
@@ -24,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/equipment/dashboard")
+@RequireSystem(SystemRegistry.EQUIPMENT)
 public class EquipmentDashboardController {
 
   private static final DateTimeFormatter SHORT_DATE = DateTimeFormatter.ofPattern("MM-dd");
@@ -82,7 +85,7 @@ public class EquipmentDashboardController {
         counts.borrowed(),
         counts.repair(),
         counts.retired(),
-        users.countActive(),
+        users.countActiveBySystem(SystemRegistry.EQUIPMENT),
         borrows.countPending(applicantId),
         borrows.countOverdue(applicantId),
         repairs.countOpen());
@@ -110,6 +113,6 @@ public class EquipmentDashboardController {
         devices.categoryDistribution(),
         borrows.overdueList(applicantId, 8),
         borrows.recent(applicantId, 6),
-        user.canManageEquipment() ? audit.recentByModule("equipment", 10) : List.of()));
+        user.canManageEquipment() ? audit.recentBySystem(SystemRegistry.EQUIPMENT, 10) : List.of()));
   }
 }

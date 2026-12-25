@@ -93,7 +93,7 @@ public class BorrowService {
     if (autoApproved) {
       devices.setStatus(input.deviceId(), "borrowed", clock.now());
     }
-    audit.log("equipment", user, autoApproved ? "borrow.direct" : "borrow.apply", "device", input.deviceId(),
+    audit.log("equipment", "equipment", user, autoApproved ? "borrow.direct" : "borrow.apply", "device", input.deviceId(),
         "设备「" + device.code() + " " + device.name() + "」"
             + (autoApproved ? "直接登记借出" : "提交借出申请"),
         AuditService.snapshot("borrowId", id, "expectedReturnDate", expected.toString()), ip);
@@ -119,7 +119,7 @@ public class BorrowService {
     }
     borrows.approve(id, today, expected, user.id());
     devices.setStatus(record.deviceId(), "borrowed", clock.now());
-    audit.log("equipment", user, "borrow.approve", "device", record.deviceId(),
+    audit.log("equipment", "equipment", user, "borrow.approve", "device", record.deviceId(),
         "审批通过借出申请 #" + id + "（借用人：" + record.applicantName() + "）", null, ip);
   }
 
@@ -131,7 +131,7 @@ public class BorrowService {
     }
     String reason = input == null ? null : Texts.clean(input.reason(), 255);
     borrows.reject(id, reason);
-    audit.log("equipment", user, "borrow.reject", "device", record.deviceId(),
+    audit.log("equipment", "equipment", user, "borrow.reject", "device", record.deviceId(),
         "驳回借出申请 #" + id + "，原因：" + (reason == null ? "无" : reason), null, ip);
   }
 
@@ -157,12 +157,12 @@ public class BorrowService {
       devices.setStatus(record.deviceId(), "repair", clock.now());
       long repairId = repairs.insert(record.deviceId(), user.id(),
           "归还验收发现严重损坏（借用人：" + record.applicantName() + "）", clock.now());
-      audit.log("equipment", user, "borrow.return_damaged", "device", record.deviceId(),
+      audit.log("equipment", "equipment", user, "borrow.return_damaged", "device", record.deviceId(),
           "设备「" + label + "」归还验收为严重损坏，已自动转维修并生成工单 #" + repairId, null, ip);
     } else {
       devices.setStatus(record.deviceId(), "available", clock.now());
       String condLabel = "good".equals(conditionIn) ? "完好" : "轻微损坏";
-      audit.log("equipment", user, "borrow.return", "device", record.deviceId(),
+      audit.log("equipment", "equipment", user, "borrow.return", "device", record.deviceId(),
           "设备「" + label + "」登记归还，验收：" + condLabel, null, ip);
     }
     return new BorrowDtos.BorrowReturnResult(conditionIn);
@@ -178,7 +178,7 @@ public class BorrowService {
       throw ApiException.conflict("仅待审批的申请可撤回");
     }
     borrows.cancel(id);
-    audit.log("equipment", user, "borrow.cancel", "device", record.deviceId(), "撤回借出申请 #" + id, null, ip);
+    audit.log("equipment", "equipment", user, "borrow.cancel", "device", record.deviceId(), "撤回借出申请 #" + id, null, ip);
   }
 
   private BorrowDtos.BorrowRaw requireRecord(long id) {

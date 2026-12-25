@@ -66,7 +66,7 @@ public class EventService {
     EventInput data = parse(input);
     long id = events.insert(data, user.id(), clock.now());
     EventView created = view(id);
-    audit.log("ledger", user, "event.create", "event", id,
+    audit.log("ledger", "ledger", user, "event.create", "event", id,
         "新增大型活动「" + data.name() + "」（" + data.eventDate() + "）",
         Map.of("record", snapshot(created)), ip);
     return created;
@@ -97,7 +97,7 @@ public class EventService {
     AuditService.addChange(changes, "值班信息", existing.duty(), data.duty());
     AuditService.addChange(changes, "备注", existing.remark(), data.remark());
 
-    audit.log("ledger", user, "event.update", "event", id,
+    audit.log("ledger", "ledger", user, "event.update", "event", id,
         "修改大型活动「" + data.name() + "」" + (changes.isEmpty() ? "" : "：" + AuditService.join(changes)),
         Map.of("before", snapshot(existing), "after", snapshot(updated)), ip);
     return updated;
@@ -112,7 +112,7 @@ public class EventService {
     requireOwner(existing.ownerId(), user, "只能删除自己录入的活动");
 
     events.delete(id);
-    audit.log("ledger", user, "event.delete", "event", id,
+    audit.log("ledger", "ledger", user, "event.delete", "event", id,
         "删除大型活动「" + existing.name() + "」（" + existing.eventDate() + "）",
         Map.of("record", snapshot(existing)), ip);
   }
@@ -157,7 +157,7 @@ public class EventService {
       inserted += 1;
     }
 
-    audit.log("ledger", user, "event.import", "event", null,
+    audit.log("ledger", "ledger", user, "event.import", "event", null,
         "导入大型活动：新增 " + inserted + " 条，跳过重复 " + skipped + " 条"
             + (errors.isEmpty() ? "" : "，" + errors.size() + " 行有误"),
         Map.of("inserted", inserted, "skipped", skipped, "errors", errors), ip);
@@ -166,7 +166,7 @@ public class EventService {
   }
 
   private void requireOwner(Long ownerId, AuthUser user, String message) {
-    if (user.isAdmin()) {
+    if (user.isLedgerAdmin()) {
       return;
     }
     if (ownerId == null || !ownerId.equals(user.id())) {

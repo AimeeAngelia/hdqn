@@ -1,5 +1,6 @@
 package cn.edu.henu.hdqn;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -29,13 +30,22 @@ class EquipmentWorkflowIntegrationTest {
   private ObjectMapper mapper;
 
   @Test
-  void borrowApproveReturnDamagedAutoCreatesRepairAndResolveRestoresDevice() throws Exception {
-    Cookie adminCookie = login("admin", "TestAdminPassword1");
-    createUser(adminCookie, "eq_mgr", "器材管理员", "manager");
-    createUser(adminCookie, "eq_user", "借用成员", "user");
+  void borrowApproveReturnDamagedAutoCreatesRepairAndRoleBoundariesWork() throws Exception {
+    Cookie superCookie = login("admin", "TestAdminPassword1");
+    createEquipmentUser(superCookie, "eq_admin_t", "设备管理员", "admin");
+    createEquipmentUser(superCookie, "eq_mgr", "器材库管", "manager");
+    createEquipmentUser(superCookie, "eq_user", "借用成员", "member");
 
+    Cookie eqAdmin = login("eq_admin_t", "pass1234");
     Cookie mgr = login("eq_mgr", "pass1234");
     Cookie user = login("eq_user", "pass1234");
+
+    // 普通成员不可录入设备
+    mvc.perform(post("/api/v1/equipment/devices")
+            .cookie(user)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"code\":\"HDQN-DENY-001\",\"name\":\"越权设备\"}"))
+        .andExpect(status().isForbidden());
 
     String devResp = mvc.perform(post("/api/v1/equipment/devices")
             .cookie(mgr)
@@ -55,6 +65,13 @@ class EquipmentWorkflowIntegrationTest {
         .andExpect(jsonPath("$.data.status").value("pending"))
         .andReturn().getResponse().getContentAsString();
     long borrowId = mapper.readTree(borrowResp).path("data").path("id").asLong();
+
+    // 普通成员不可审批借出
+    mvc.perform(post("/api/v1/equipment/borrows/" + borrowId + "/approve")
+            .cookie(user)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{}"))
+        .andExpect(status().isForbidden());
 
     mvc.perform(post("/api/v1/equipment/borrows/" + borrowId + "/approve")
             .cookie(mgr)
@@ -86,6 +103,10 @@ class EquipmentWorkflowIntegrationTest {
     JsonNode repairItems = mapper.readTree(repairsResp).path("data").path("items");
     long repairId = repairItems.get(0).path("id").asLong();
 
+    // 库管不可删除报修工单，但可完结
+    mvc.perform(delete("/api/v1/equipment/repairs/" + repairId).cookie(mgr))
+        .andExpect(status().isForbidden());
+
     mvc.perform(post("/api/v1/equipment/repairs/" + repairId + "/resolve")
             .cookie(mgr)
             .contentType(MediaType.APPLICATION_JSON)
@@ -95,6 +116,10 @@ class EquipmentWorkflowIntegrationTest {
     mvc.perform(get("/api/v1/equipment/devices/" + deviceId).cookie(mgr))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.device.status").value("available"));
+
+    // 设备管理员可删除报修工单
+    mvc.perform(delete("/api/v1/equipment/repairs/" + repairId).cookie(eqAdmin))
+        .andExpect(status().isOk());
 
     mvc.perform(get("/api/v1/equipment/dashboard").cookie(mgr))
         .andExpect(status().isOk())
@@ -109,11 +134,12 @@ class EquipmentWorkflowIntegrationTest {
         .andReturn().getResponse().getCookie("hdqn_session");
   }
 
-  private void createUser(Cookie adminCookie, String username, String name, String role) throws Exception {
-    mvc.perform(post("/api/v1/system/users")
-            .cookie(adminCookie)
+  private void createEquipmentUser(Cookie superCookie, String username, String name, String role) throws Exception {
+    mvc.perform(post("/api/v1/system/users?scope=admin")
+            .cookie(superCookie)
             .contentType(MediaType.APPLICATION_JSON)
-            .content("{\"username\":\"" + username + "\",\"displayName\":\"" + name + "\",\"password\":\"pass1234\",\"role\":\"" + role + "\"}"))
+            .content("{\"username\":\"" + username + "\",\"displayName\":\"" + name
+                + "\",\"password\":\"pass1234\",\"systemRoles\":{\"equipment\":\"" + role + "\"}}"))
         .andExpect(status().isOk());
   }
 }

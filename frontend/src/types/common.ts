@@ -1,4 +1,7 @@
-export type Role = 'admin' | 'manager' | 'user'
+export type SystemCode = 'admin' | 'ledger' | 'equipment'
+export type BusinessSystemCode = 'ledger' | 'equipment'
+export type SystemRole = 'admin' | 'manager' | 'member'
+export type Role = 'super_admin' | SystemRole
 
 export interface ApiResponse<T> {
   code: number
@@ -17,7 +20,11 @@ export interface User {
   id: number
   username: string
   displayName: string
-  role: Role
+  superAdmin: boolean
+  systemRoles: Partial<Record<BusinessSystemCode, SystemRole>>
+  accessibleSystems?: SystemCode[]
+  currentScopeRole?: Role | null
+  sharedAcrossSystems?: boolean
   departmentId: number | null
   departmentName?: string | null
   phone: string | null
@@ -30,13 +37,15 @@ export interface UserInput {
   username?: string
   displayName: string
   password?: string
-  role: Role
+  superAdmin?: boolean
+  systemRoles?: Partial<Record<BusinessSystemCode, SystemRole>>
+  role?: SystemRole
   departmentId?: number | null
   phone?: string | null
   active?: boolean
 }
 
-export type DictType = 'departments' | 'categories' | 'locations'
+export type DictType = 'departments' | 'planCategories' | 'categories' | 'locations'
 
 export interface DictItem {
   id: number
@@ -44,13 +53,30 @@ export interface DictItem {
   createdAt: string
 }
 
+export interface SystemInfo {
+  code: BusinessSystemCode
+  name: string
+  description: string | null
+  sortOrder: number
+  enabled: boolean
+}
+
+export interface SystemSummary {
+  code: BusinessSystemCode
+  name: string
+  description: string | null
+  memberCount: number
+  adminCount: number
+}
+
 export interface AuditLog {
   id: number
+  systemCode: SystemCode | string
   module: 'auth' | 'ledger' | 'equipment' | 'system' | string
   userId: number | null
   username: string
   displayName: string | null
-  role: Role | null
+  role: Role | string | null
   action: string
   entity: string | null
   entityId: number | null
@@ -60,7 +86,16 @@ export interface AuditLog {
   createdAt: string
 }
 
+export interface PlatformOverview {
+  totalUsers: number
+  activeUsers: number
+  superAdmins: number
+  systems: SystemSummary[]
+  recentLogs: AuditLog[]
+}
+
 export interface LogQuery {
+  systemCode?: string
   module?: string
   userFilter?: string
   action?: string

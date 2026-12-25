@@ -54,7 +54,7 @@ const importColumns: ColumnsType<ParsedPlanRow> = [
 
 export default function Plans() {
   const { message, modal } = AntdApp.useApp()
-  const { user, isAdmin } = useAuth()
+  const { user, isLedgerAdmin } = useAuth()
   const meta = useMeta()
 
   const [month, setMonth] = useState<Dayjs>(dayjs())
@@ -460,7 +460,7 @@ export default function Plans() {
       <LinkArticleModal
         plan={linkTarget}
         open={linkTarget !== null}
-        mineOnly={!isAdmin}
+        mineOnly={!isLedgerAdmin}
         onClose={() => setLinkTarget(null)}
         onLinked={() => void load()}
       />

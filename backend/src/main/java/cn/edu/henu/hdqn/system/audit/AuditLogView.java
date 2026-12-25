@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 
 public record AuditLogView(
     long id,
+    String systemCode,
     String module,
     Long userId,
     String username,

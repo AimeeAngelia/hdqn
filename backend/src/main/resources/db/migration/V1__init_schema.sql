@@ -1,15 +1,33 @@
 -- ============================================================================
 -- 河南大学青年融媒体中心综合管理平台（HDQN Platform）
--- Flyway V1 范式化表结构（兼容 MySQL 8.0 InnoDB utf8mb4 及 H2 MySQL 测试模式）
+-- Flyway V1 纯净多系统 RBAC 范式化表结构（兼容 MySQL 8.0 InnoDB utf8mb4 与 H2 MySQL 模式）
+-- 共 14 张表：systems + 4 字典 + users + user_system_roles + audit_logs + 3 台账 + 3 设备
 -- 注：MySQL 生产库在 deploy/mysql/init.sql 中统一指定 utf8mb4 / utf8mb4_0900_ai_ci
 -- ============================================================================
 
--- 1. 基础字典表
+-- 1. 业务子系统注册表
+CREATE TABLE IF NOT EXISTS systems (
+  code VARCHAR(32) PRIMARY KEY,
+  name VARCHAR(64) NOT NULL,
+  description VARCHAR(255) NULL,
+  sort_order INT NOT NULL DEFAULT 0,
+  enabled TINYINT(1) NOT NULL DEFAULT 1,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
+);
+
+-- 2. 分级基础字典表（公共部门 + 台账专属 + 设备专属）
 CREATE TABLE IF NOT EXISTS departments (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(64) NOT NULL,
   created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   CONSTRAINT uk_departments_name UNIQUE (name)
+);
+
+CREATE TABLE IF NOT EXISTS plan_categories (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(64) NOT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  CONSTRAINT uk_plan_categories_name UNIQUE (name)
 );
 
 CREATE TABLE IF NOT EXISTS equipment_categories (
@@ -26,13 +44,13 @@ CREATE TABLE IF NOT EXISTS equipment_locations (
   CONSTRAINT uk_equipment_locations_name UNIQUE (name)
 );
 
--- 2. 统一用户表（admin / manager / user）
+-- 3. 全局统一用户表（总管标识 + 资料；分系统角色存于 user_system_roles）
 CREATE TABLE IF NOT EXISTS users (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
   username VARCHAR(64) NOT NULL,
   display_name VARCHAR(64) NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
-  role VARCHAR(16) NOT NULL DEFAULT 'user',
+  is_super_admin TINYINT(1) NOT NULL DEFAULT 0,
   department_id BIGINT NULL,
   phone VARCHAR(32) NULL,
   active TINYINT(1) NOT NULL DEFAULT 1,
@@ -42,17 +60,32 @@ CREATE TABLE IF NOT EXISTS users (
   CONSTRAINT fk_users_department FOREIGN KEY (department_id) REFERENCES departments (id)
 );
 
-CREATE INDEX idx_users_role_active ON users (role, active);
+CREATE INDEX idx_users_super_active ON users (is_super_admin, active);
 CREATE INDEX idx_users_department ON users (department_id);
 
--- 3. 统一审计日志表（module: auth / ledger / equipment / system）
+-- 4. 用户-子系统角色绑定表（精确控制每人在各小系统的准入与角色）
+CREATE TABLE IF NOT EXISTS user_system_roles (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  system_code VARCHAR(32) NOT NULL,
+  role VARCHAR(32) NOT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  CONSTRAINT uk_usr_user_system UNIQUE (user_id, system_code),
+  CONSTRAINT fk_usr_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+  CONSTRAINT fk_usr_system FOREIGN KEY (system_code) REFERENCES systems (code)
+);
+
+CREATE INDEX idx_usr_system_role ON user_system_roles (system_code, role);
+
+-- 5. 分级统一审计日志表（system_code: admin / ledger / equipment；module: auth / ledger / equipment / system）
 CREATE TABLE IF NOT EXISTS audit_logs (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  system_code VARCHAR(32) NOT NULL DEFAULT 'admin',
   module VARCHAR(24) NOT NULL,
   user_id BIGINT NULL,
   username VARCHAR(64) NOT NULL,
   display_name VARCHAR(64) NULL,
-  role VARCHAR(16) NULL,
+  role VARCHAR(32) NULL,
   action VARCHAR(64) NOT NULL,
   entity VARCHAR(32) NULL,
   entity_id BIGINT NULL,
@@ -63,12 +96,13 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 );
 
 CREATE INDEX idx_audit_created_at ON audit_logs (created_at);
+CREATE INDEX idx_audit_system ON audit_logs (system_code);
 CREATE INDEX idx_audit_module ON audit_logs (module);
 CREATE INDEX idx_audit_entity ON audit_logs (entity, entity_id);
 CREATE INDEX idx_audit_user ON audit_logs (username);
 CREATE INDEX idx_audit_action ON audit_logs (action);
 
--- 4. 工作台账域：单向一对一外键（删除计划时推文自动解绑）
+-- 6. 工作台账域：单向一对一外键（删除计划时推文自动解绑）
 CREATE TABLE IF NOT EXISTS ledger_plans (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
   planned_date DATE NOT NULL,
@@ -132,7 +166,7 @@ CREATE TABLE IF NOT EXISTS ledger_events (
 CREATE INDEX idx_ledger_events_date ON ledger_events (event_date);
 CREATE INDEX idx_ledger_events_owner ON ledger_events (owner_id);
 
--- 5. 设备管家域：范式化外键关联（借用人统一 JOIN users 获取）
+-- 7. 设备管家域：范式化外键关联（借用人统一 JOIN users 获取）
 CREATE TABLE IF NOT EXISTS equipment_devices (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
   code VARCHAR(64) NOT NULL,

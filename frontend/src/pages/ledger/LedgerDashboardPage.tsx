@@ -43,7 +43,7 @@ function StatCard({ label, value, unit, hint, tone, icon }: StatCardProps) {
 
 export default function Dashboard() {
   const { message } = AntdApp.useApp()
-  const { user, isAdmin } = useAuth()
+  const { user, isLedgerAdmin } = useAuth()
   const [month, setMonth] = useState<Dayjs>(dayjs())
   const [stats, setLedgerStats] = useState<LedgerStats | null>(null)
   const [loading, setLoading] = useState(false)
@@ -74,7 +74,7 @@ export default function Dashboard() {
         <div>
           <div className="page-eyebrow">
             <span className="dot" />
-            {isAdmin ? '管理端概览' : '我的工作台'}
+            {isLedgerAdmin ? '台账管理概览' : '我的工作台'}
           </div>
           <h1 className="page-title">你好，{user.displayName || user.username}</h1>
           <div className="page-sub">{month.format('YYYY 年 M 月')} 的推文产出与计划执行情况</div>

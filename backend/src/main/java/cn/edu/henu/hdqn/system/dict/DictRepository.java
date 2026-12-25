@@ -1,6 +1,7 @@
 package cn.edu.henu.hdqn.system.dict;
 
 import cn.edu.henu.hdqn.common.ApiException;
+import cn.edu.henu.hdqn.security.SystemRegistry;
 import java.sql.PreparedStatement;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
@@ -17,15 +18,16 @@ public class DictRepository {
   public record DictItem(long id, String name, LocalDateTime createdAt) {
   }
 
-  private static final Map<String, String> TABLES = Map.of(
-      "departments", "departments",
-      "categories", "equipment_categories",
-      "locations", "equipment_locations");
+  public record DictSpec(String table, String label, String ownerScope) {
+  }
 
-  private static final Map<String, String> LABELS = Map.of(
-      "departments", "部门",
-      "categories", "设备分类",
-      "locations", "存放位置");
+  public static final String SCOPE_GLOBAL = "global";
+
+  private static final Map<String, DictSpec> SPECS = Map.of(
+      "departments", new DictSpec("departments", "部门", SCOPE_GLOBAL),
+      "plancategories", new DictSpec("plan_categories", "计划分类", SystemRegistry.LEDGER),
+      "categories", new DictSpec("equipment_categories", "设备分类", SystemRegistry.EQUIPMENT),
+      "locations", new DictSpec("equipment_locations", "存放位置", SystemRegistry.EQUIPMENT));
 
   private final JdbcTemplate jdbc;
 
@@ -33,16 +35,24 @@ public class DictRepository {
     this.jdbc = jdbc;
   }
 
-  public String resolveTable(String type) {
-    String table = type == null ? null : TABLES.get(type.trim().toLowerCase());
-    if (table == null) {
-      throw ApiException.notFound("不支持的字典类型");
+  public DictSpec resolveSpec(String type) {
+    DictSpec spec = type == null ? null : SPECS.get(type.trim().toLowerCase());
+    if (spec == null) {
+      throw ApiException.notFound("不支持的字典类型：" + type);
     }
-    return table;
+    return spec;
+  }
+
+  public String resolveTable(String type) {
+    return resolveSpec(type).table();
   }
 
   public String labelOf(String type) {
-    return LABELS.getOrDefault(type.trim().toLowerCase(), "字典项");
+    return resolveSpec(type).label();
+  }
+
+  public String ownerScopeOf(String type) {
+    return resolveSpec(type).ownerScope();
   }
 
   public List<DictItem> list(String type) {

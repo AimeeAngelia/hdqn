@@ -8,15 +8,23 @@ import {
   LogoutOutlined,
   MenuFoldOutlined,
   MenuUnfoldOutlined,
+  SwapOutlined,
 } from '@ant-design/icons'
 import { authApi } from './api/auth'
-import { AuthProvider, useAuth } from './context/AuthContext'
-import type { User } from './types/common'
+import { AuthProvider, useAuth, type AuthContextValue } from './context/AuthContext'
+import type { Role, SystemCode, User } from './types/common'
 import LoginPage from './pages/auth/LoginPage'
 import ChangePasswordModal from './components/common/ChangePasswordModal'
 import ErrorBoundary from './components/common/ErrorBoundary'
-import RequireRole from './router/RequireRole'
+import RequireSystemAccess from './router/RequireSystemAccess'
 import { APP_ROUTES, buildMenuItems, resolveSelectedKey } from './router/routes'
+import {
+  SYSTEM_META,
+  computeAccessibleSystems,
+  detectSystemFromPath,
+  resolveDefaultRoute,
+} from './router/systems'
+import { systemRoleLabel } from './lib/labels'
 
 const { Sider, Content } = Layout
 
@@ -29,27 +37,44 @@ function PageLoading() {
 }
 
 function Shell() {
-  const { user, isAdmin, isManager, onLogout } = useAuth()
+  const auth = useAuth()
+  const { user, isSuperAdmin, accessibleSystems, roleIn, onLogout } = auth
   const navigate = useNavigate()
   const location = useLocation()
   const [collapsed, setCollapsed] = useState(false)
   const [passwordOpen, setPasswordOpen] = useState(false)
 
+  const fallbackSystem = accessibleSystems[0] ?? 'ledger'
+  const pathSystem: SystemCode = detectSystemFromPath(location.pathname, fallbackSystem)
+  const activeSystem: SystemCode = auth.hasSystemAccess(pathSystem) ? pathSystem : fallbackSystem
+  const activeMeta = SYSTEM_META[activeSystem]
+  const activeRole = roleIn(activeSystem)
   const selectedKey = resolveSelectedKey(location.pathname)
-  const menuItems = useMemo(() => buildMenuItems(user.role), [user.role])
+  const menuItems = useMemo(() => buildMenuItems(auth, activeSystem), [auth, activeSystem])
+  const defaultRoute = resolveDefaultRoute(user)
 
-  const roleBannerClass = isAdmin ? 'role-admin' : isManager ? 'role-manager' : 'role-user'
-  const roleBannerText = isAdmin
-    ? '管理端 · 全局最高权限'
-    : isManager
-      ? '库管端 · 可审批借还与维护设备'
-      : '成员端 · 共享查看，自助申请'
+  const isElevatedInActive =
+    isSuperAdmin || activeRole === 'admin' || activeRole === 'super_admin'
+  const roleBannerClass = isElevatedInActive
+    ? 'role-admin'
+    : activeRole === 'manager'
+      ? 'role-manager'
+      : 'role-user'
+  const roleBannerText = isSuperAdmin
+    ? `总系统管理员 · 当前：${activeMeta.name}`
+    : activeRole === 'admin'
+      ? `${systemRoleLabel(activeSystem, activeRole)} · 本系统全权管理`
+      : activeRole === 'manager'
+        ? '设备库管 · 审批借还与维护设备'
+        : activeSystem === 'ledger'
+          ? '台账成员 · 可新增及管理本人记录'
+          : '设备成员 · 查看器材与自助借还报修'
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
       <Sider
         className="app-sider"
-        width={232}
+        width={240}
         collapsedWidth={72}
         theme="dark"
         collapsible
@@ -62,11 +87,43 @@ function Shell() {
           <div className="brand-mark">青</div>
           {!collapsed && (
             <div className="brand-text">
-              <div className="brand-title">青媒统一平台</div>
-              <div className="brand-sub">HENU Youth Media</div>
+              <div className="brand-title">{activeMeta.name}</div>
+              <div className="brand-sub">{activeMeta.subTitle}</div>
             </div>
           )}
         </div>
+
+        {accessibleSystems.length > 1 && (
+          <div className={`system-switcher-wrap${collapsed ? ' collapsed' : ''}`}>
+            <Dropdown
+              trigger={['click']}
+              placement="bottomLeft"
+              menu={{
+                selectedKeys: [activeSystem],
+                items: accessibleSystems.map((code) => ({
+                  key: code,
+                  label: SYSTEM_META[code].name,
+                })),
+                onClick: ({ key }) => {
+                  const target = key as SystemCode
+                  if (target !== activeSystem) {
+                    navigate(SYSTEM_META[target].defaultPath)
+                  }
+                },
+              }}
+            >
+              <button type="button" className={`system-switcher${collapsed ? ' collapsed' : ''}`} title="切换子系统">
+                <SwapOutlined />
+                {!collapsed && (
+                  <>
+                    <span className="system-switcher-label">切换系统</span>
+                    <DownOutlined style={{ fontSize: 10, opacity: 0.65 }} />
+                  </>
+                )}
+              </button>
+            </Dropdown>
+          </div>
+        )}
 
         {!collapsed && (
           <div className={`role-banner ${roleBannerClass}`}>
@@ -107,7 +164,7 @@ function Shell() {
                 <span className="user-meta">
                   <span className="user-name">{user.displayName || user.username}</span>
                   <span className="user-role">
-                    {isAdmin ? '管理员' : isManager ? '设备库管' : '普通用户'}
+                    {isSuperAdmin ? '总系统管理员' : systemRoleLabel(activeSystem, activeRole ?? 'member')}
                   </span>
                 </span>
               )}
@@ -126,22 +183,18 @@ function Shell() {
           <ErrorBoundary resetKey={location.pathname}>
             <Suspense fallback={<PageLoading />}>
               <Routes>
-                {APP_ROUTES.map(({ path, roles, component: PageComponent }) => (
+                {APP_ROUTES.map((route) => (
                   <Route
-                    key={path}
-                    path={path}
+                    key={route.path}
+                    path={route.path}
                     element={
-                      roles ? (
-                        <RequireRole roles={roles}>
-                          <PageComponent />
-                        </RequireRole>
-                      ) : (
-                        <PageComponent />
-                      )
+                      <RequireSystemAccess system={route.system} roles={route.roles}>
+                        {route.render()}
+                      </RequireSystemAccess>
                     }
                   />
                 ))}
-                <Route path="*" element={<Navigate to="/ledger/dashboard" replace />} />
+                <Route path="*" element={<Navigate to={defaultRoute} replace />} />
               </Routes>
             </Suspense>
           </ErrorBoundary>
@@ -175,30 +228,77 @@ export default function App() {
     return () => window.removeEventListener('auth:expired', handler)
   }, [])
 
+  const authValue = useMemo<AuthContextValue | null>(() => {
+    if (!user) return null
+    const accessibleSystems = computeAccessibleSystems(user)
+    const roleIn = (system: SystemCode): Role | null => {
+      if (user.superAdmin) {
+        return system === 'admin' ? 'super_admin' : 'admin'
+      }
+      if (system === 'admin') return null
+      return user.systemRoles?.[system] ?? null
+    }
+    const hasSystemAccess = (system: SystemCode): boolean => {
+      if (user.superAdmin) return true
+      if (system === 'admin') return false
+      return Boolean(user.systemRoles?.[system])
+    }
+    const isSystemAdmin = (system: SystemCode): boolean => {
+      if (user.superAdmin) return true
+      if (system === 'admin') return false
+      return user.systemRoles?.[system] === 'admin'
+    }
+    return {
+      user,
+      isSuperAdmin: user.superAdmin,
+      accessibleSystems,
+      roleIn,
+      hasSystemAccess,
+      isSystemAdmin,
+      isLedgerAdmin: isSystemAdmin('ledger'),
+      isEquipmentAdmin: isSystemAdmin('equipment'),
+      canManageEquipment:
+        user.superAdmin ||
+        user.systemRoles?.equipment === 'admin' ||
+        user.systemRoles?.equipment === 'manager',
+      onLogout: () => {
+        window.history.replaceState(null, '', '/app/')
+        setUser(null)
+      },
+    }
+  }, [user])
+
   if (checking) {
     return (
       <div className="boot-screen">
         <div className="boot-mark">青</div>
         <Spin size="large" />
-        <div className="boot-text">正在进入河大青年统一工作平台…</div>
+        <div className="boot-text">正在进入河大青年工作平台…</div>
       </div>
     )
   }
 
-  if (!user) {
-    return <LoginPage onSuccess={setUser} />
+  if (!user || !authValue) {
+    return (
+      <LoginPage
+        onSuccess={(loggedIn) => {
+          const targetRoute = resolveDefaultRoute(loggedIn)
+          const subPath = window.location.pathname.replace(/^\/app/, '') || '/'
+          const detected = detectSystemFromPath(subPath, computeAccessibleSystems(loggedIn)[0] ?? 'ledger')
+          const canStay =
+            subPath !== '/' &&
+            (loggedIn.superAdmin || (detected !== 'admin' && Boolean(loggedIn.systemRoles?.[detected])))
+          if (!canStay) {
+            window.history.replaceState(null, '', `/app${targetRoute}`)
+          }
+          setUser(loggedIn)
+        }}
+      />
+    )
   }
 
   return (
-    <AuthProvider
-      value={{
-        user,
-        isAdmin: user.role === 'admin',
-        isManager: user.role === 'manager',
-        canManageEquipment: user.role === 'admin' || user.role === 'manager',
-        onLogout: () => setUser(null),
-      }}
-    >
+    <AuthProvider value={authValue}>
       <BrowserRouter basename="/app">
         <Shell />
       </BrowserRouter>

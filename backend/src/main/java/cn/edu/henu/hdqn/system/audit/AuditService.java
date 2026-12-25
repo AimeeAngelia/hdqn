@@ -28,17 +28,18 @@ public class AuditService {
     this.clock = clock;
   }
 
-  public void log(String module, AuthUser user, String action, String entity, Long entityId,
+  public void log(String systemCode, String module, AuthUser user, String action, String entity, Long entityId,
       String summary, Object detail, String ip) {
     try {
       String detailJson = detail == null ? null : mapper.writeValueAsString(detail);
       Long userId = user == null ? null : user.id();
       String username = user == null ? "anonymous" : user.username();
       String displayName = user == null ? null : user.effectiveName();
-      String role = user == null ? null : user.role();
+      String role = user == null ? null : user.auditRoleFor(systemCode);
+      String safeSystem = (systemCode == null || systemCode.isBlank()) ? "admin" : systemCode.trim().toLowerCase();
       String safeSummary = summary == null ? action : (summary.length() > 500 ? summary.substring(0, 500) : summary);
-      repository.insert(module, userId, username, displayName, role, action, entity, entityId, safeSummary,
-          detailJson, ip, clock.now());
+      repository.insert(safeSystem, module, userId, username, displayName, role, action, entity, entityId,
+          safeSummary, detailJson, ip, clock.now());
     } catch (JsonProcessingException error) {
       log.warn("审计日志详情序列化失败: {}", error.getMessage());
     } catch (Exception error) {
@@ -50,11 +51,15 @@ public class AuditService {
     long total = repository.count(filter);
     List<AuditLogView> items = repository.list(filter);
     return new AuditLogPageView(items, total, filter.page(), filter.pageSize(),
-        repository.distinctUsers(filter.module()));
+        repository.distinctUsers(filter.systemCode(), filter.module()));
   }
 
-  public List<AuditLogView> recentByModule(String module, int limit) {
-    return repository.recentByModule(module, limit);
+  public List<AuditLogView> recentAll(int limit) {
+    return repository.recentAll(limit);
+  }
+
+  public List<AuditLogView> recentBySystem(String systemCode, int limit) {
+    return repository.recentBySystem(systemCode, limit);
   }
 
   public List<AuditLogView> listByEntity(String entity, long entityId, int limit) {

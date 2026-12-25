@@ -9,6 +9,8 @@ import cn.edu.henu.hdqn.ledger.plan.PlanService;
 import cn.edu.henu.hdqn.ledger.plan.PlanView;
 import cn.edu.henu.hdqn.security.AuthInterceptor;
 import cn.edu.henu.hdqn.security.AuthUser;
+import cn.edu.henu.hdqn.security.RequireSystem;
+import cn.edu.henu.hdqn.security.SystemRegistry;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -22,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/ledger/stats")
+@RequireSystem(SystemRegistry.LEDGER)
 public class StatsController {
 
   public record WaitingItem(long id, String title, String typesetter, String publisher, String ownerName,

@@ -105,7 +105,7 @@ public class DeviceService {
         input.categoryId(), input.locationId(), Texts.clean(input.owner(), 64),
         Texts.parseDate(input.purchaseDate()), input.price(), Texts.clean(input.supplier(), 120),
         Texts.clean(input.note(), 500), clock.now());
-    audit.log("equipment", user, "device.create", "device", id,
+    audit.log("equipment", "equipment", user, "device.create", "device", id,
         "新增设备「" + code + " " + name + "」", null, ip);
     return devices.findById(id);
   }
@@ -124,7 +124,7 @@ public class DeviceService {
         input.categoryId(), input.locationId(), Texts.clean(input.owner(), 64),
         Texts.parseDate(input.purchaseDate()), input.price(), Texts.clean(input.supplier(), 120),
         Texts.clean(input.note(), 500), clock.now());
-    audit.log("equipment", user, "device.update", "device", id,
+    audit.log("equipment", "equipment", user, "device.update", "device", id,
         "编辑设备「" + existing.code() + " " + name + "」", null, ip);
     return devices.findById(id);
   }
@@ -142,7 +142,7 @@ public class DeviceService {
       throw ApiException.conflict("设备已是报废状态");
     }
     devices.setStatus(id, "retired", clock.now());
-    audit.log("equipment", user, "device.retire", "device", id,
+    audit.log("equipment", "equipment", user, "device.retire", "device", id,
         "设备「" + device.code() + " " + device.name() + "」已报废", null, ip);
   }
 
@@ -163,7 +163,7 @@ public class DeviceService {
       }
       throw error;
     }
-    audit.log("equipment", user, "device.delete", "device", id,
+    audit.log("equipment", "equipment", user, "device.delete", "device", id,
         "删除设备「" + device.code() + " " + device.name() + "」", null, ip);
   }
 
@@ -188,7 +188,7 @@ public class DeviceService {
           item.price(), Texts.clean(item.supplier(), 120), Texts.clean(item.note(), 500), clock.now());
       inserted += 1;
     }
-    audit.log("equipment", user, "device.import", "device", null,
+    audit.log("equipment", "equipment", user, "device.import", "device", null,
         "批量导入设备：新增 " + inserted + " 台，跳过 " + skipped + " 台",
         Map.of("inserted", inserted, "skipped", skipped), ip);
     return new DeviceDtos.ImportResult(inserted, skipped);

@@ -5,7 +5,8 @@ import cn.edu.henu.hdqn.common.PageResponse;
 import cn.edu.henu.hdqn.security.AuthInterceptor;
 import cn.edu.henu.hdqn.security.AuthUser;
 import cn.edu.henu.hdqn.security.ClientIp;
-import cn.edu.henu.hdqn.security.RequireRole;
+import cn.edu.henu.hdqn.security.RequireSystem;
+import cn.edu.henu.hdqn.security.SystemRegistry;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/equipment/devices")
+@RequireSystem(SystemRegistry.EQUIPMENT)
 public class DeviceController {
 
   public record ImportInput(List<DeviceService.ImportItem> items) {
@@ -61,7 +63,7 @@ public class DeviceController {
   }
 
   @PostMapping
-  @RequireRole({"admin", "manager"})
+  @RequireSystem(value = SystemRegistry.EQUIPMENT, roles = {"admin", "manager"})
   public ApiResponse<DeviceDtos.DeviceView> create(
       @RequestBody DeviceService.DeviceInput input,
       @RequestAttribute(AuthInterceptor.CURRENT_USER) AuthUser user,
@@ -70,7 +72,7 @@ public class DeviceController {
   }
 
   @PutMapping("/{id}")
-  @RequireRole({"admin", "manager"})
+  @RequireSystem(value = SystemRegistry.EQUIPMENT, roles = {"admin", "manager"})
   public ApiResponse<DeviceDtos.DeviceView> update(
       @PathVariable long id,
       @RequestBody DeviceService.DeviceInput input,
@@ -80,7 +82,7 @@ public class DeviceController {
   }
 
   @PostMapping("/{id}/retire")
-  @RequireRole({"admin", "manager"})
+  @RequireSystem(value = SystemRegistry.EQUIPMENT, roles = {"admin", "manager"})
   public ApiResponse<Void> retire(
       @PathVariable long id,
       @RequestAttribute(AuthInterceptor.CURRENT_USER) AuthUser user,
@@ -90,7 +92,7 @@ public class DeviceController {
   }
 
   @DeleteMapping("/{id}")
-  @RequireRole({"admin", "manager"})
+  @RequireSystem(value = SystemRegistry.EQUIPMENT, roles = {"admin", "manager"})
   public ApiResponse<Void> delete(
       @PathVariable long id,
       @RequestAttribute(AuthInterceptor.CURRENT_USER) AuthUser user,
@@ -100,7 +102,7 @@ public class DeviceController {
   }
 
   @PostMapping("/import")
-  @RequireRole({"admin", "manager"})
+  @RequireSystem(value = SystemRegistry.EQUIPMENT, roles = {"admin", "manager"})
   public ApiResponse<DeviceDtos.ImportResult> importItems(
       @RequestBody ImportInput input,
       @RequestAttribute(AuthInterceptor.CURRENT_USER) AuthUser user,

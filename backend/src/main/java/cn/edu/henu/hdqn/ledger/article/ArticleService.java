@@ -120,7 +120,7 @@ public class ArticleService {
     }
 
     ArticleView created = view(id);
-    audit.log("ledger", user, "article.create", "article", id,
+    audit.log("ledger", "ledger", user, "article.create", "article", id,
         "新增推文「" + data.title() + "」（" + AuditService.articleStatusLabel(data.status()) + "）",
         Map.of("record", snapshot(created)), ip);
 
@@ -163,7 +163,7 @@ public class ArticleService {
     AuditService.addChange(changes, "文章链接", existing.url(), data.url());
     AuditService.addChange(changes, "备注", existing.remark(), data.remark());
 
-    audit.log("ledger", user, "article.update", "article", id,
+    audit.log("ledger", "ledger", user, "article.update", "article", id,
         "修改推文「" + data.title() + "」" + (changes.isEmpty() ? "" : "：" + AuditService.join(changes)),
         Map.of("before", snapshot(existing), "after", snapshot(updated)), ip);
 
@@ -179,7 +179,7 @@ public class ArticleService {
     requireOwner(existing.ownerId(), user, "只能删除自己录入的推文");
 
     articles.delete(id);
-    audit.log("ledger", user, "article.delete", "article", id, "删除推文「" + existing.title() + "」",
+    audit.log("ledger", "ledger", user, "article.delete", "article", id, "删除推文「" + existing.title() + "」",
         Map.of("record", snapshot(existing)), ip);
   }
 
@@ -202,7 +202,7 @@ public class ArticleService {
       removed.add(existing);
     }
 
-    audit.log("ledger", user, "article.bulk_delete", "article", null, "批量删除 " + removed.size() + " 条推文",
+    audit.log("ledger", "ledger", user, "article.bulk_delete", "article", null, "批量删除 " + removed.size() + " 条推文",
         Map.of("removed", removed.stream().map(row -> row.id() + " " + row.title()).toList()), ip);
     return removed.size();
   }
@@ -277,7 +277,7 @@ public class ArticleService {
       }
     }
 
-    audit.log("ledger", user, "article.import", "article", null,
+    audit.log("ledger", "ledger", user, "article.import", "article", null,
         "导入推文台账：新增 " + inserted + " 条，跳过重复 " + skipped + " 条"
             + (errors.isEmpty() ? "" : "，" + errors.size() + " 行有误"),
         Map.of("inserted", inserted, "skipped", skipped, "errors", errors), ip);
@@ -305,7 +305,7 @@ public class ArticleService {
   }
 
   private void requireOwner(Long ownerId, AuthUser user, String message) {
-    if (user.isAdmin()) {
+    if (user.isLedgerAdmin()) {
       return;
     }
     if (ownerId == null || !ownerId.equals(user.id())) {

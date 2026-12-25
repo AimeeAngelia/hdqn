@@ -1,12 +1,16 @@
 package cn.edu.henu.hdqn.system.user;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 
 public record UserView(
     long id,
     String username,
     String displayName,
-    String role,
+    boolean superAdmin,
+    Map<String, String> systemRoles,
+    String currentScopeRole,
+    boolean sharedAcrossSystems,
     Long departmentId,
     String departmentName,
     String phone,

@@ -4,8 +4,8 @@ import { EyeOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import type { Dayjs } from 'dayjs'
 import { systemApi } from '../../api/system'
-import { useAuth } from '../../context/AuthContext'
-import type { AuditLog } from '../../types/common'
+import { SYSTEM_LABEL, SystemTag } from '../../lib/labels'
+import type { AuditLog, SystemCode } from '../../types/common'
 
 const MODULE_LABEL: Record<string, { label: string; color: string }> = {
   auth: { label: '认证安全', color: 'gold' },
@@ -14,8 +14,8 @@ const MODULE_LABEL: Record<string, { label: string; color: string }> = {
   system: { label: '系统管理', color: 'purple' },
 }
 
-export default function AuditLogsPage() {
-  const { isAdmin } = useAuth()
+export default function AuditLogsPage({ scope }: { scope: SystemCode }) {
+  const isGlobal = scope === 'admin'
   const [items, setItems] = useState<AuditLog[]>([])
   const [users, setUsers] = useState<string[]>([])
   const [total, setTotal] = useState(0)
@@ -23,18 +23,26 @@ export default function AuditLogsPage() {
   const [pageSize, setPageSize] = useState(20)
   const [loading, setLoading] = useState(false)
 
-  const [moduleFilter, setModuleFilter] = useState<string>(isAdmin ? 'all' : 'equipment')
+  const [systemFilter, setSystemFilter] = useState<string>('all')
+  const [moduleFilter, setModuleFilter] = useState<string>('all')
   const [userFilter, setUserFilter] = useState<string | undefined>()
   const [keyword, setKeyword] = useState('')
   const [range, setRange] = useState<[Dayjs | null, Dayjs | null] | null>(null)
   const [detailLog, setDetailLog] = useState<AuditLog | null>(null)
 
+  useEffect(() => {
+    setSystemFilter('all')
+    setModuleFilter('all')
+    setPage(1)
+  }, [scope])
+
   const load = useCallback(() => {
     setLoading(true)
     systemApi
-      .listLogs({
-        module: isAdmin ? moduleFilter : 'equipment',
-        userFilter: userFilter,
+      .listLogs(scope, {
+        systemCode: isGlobal ? systemFilter : undefined,
+        module: moduleFilter,
+        userFilter,
         keyword: keyword || undefined,
         from: range?.[0] ? range[0].format('YYYY-MM-DD') : undefined,
         to: range?.[1] ? range[1].format('YYYY-MM-DD') : undefined,
@@ -48,7 +56,7 @@ export default function AuditLogsPage() {
       })
       .catch((e) => message.error((e as Error).message))
       .finally(() => setLoading(false))
-  }, [isAdmin, moduleFilter, userFilter, keyword, range, page, pageSize])
+  }, [scope, isGlobal, systemFilter, moduleFilter, userFilter, keyword, range, page, pageSize])
 
   useEffect(() => {
     load()
@@ -61,6 +69,16 @@ export default function AuditLogsPage() {
       width: 165,
       render: (v: string) => (v ? v.slice(0, 19).replace('T', ' ') : '-'),
     },
+    ...(isGlobal
+      ? [
+          {
+            title: '所属系统',
+            dataIndex: 'systemCode',
+            width: 105,
+            render: (code: string) => <SystemTag systemCode={code} />,
+          },
+        ]
+      : []),
     {
       title: '模块',
       dataIndex: 'module',
@@ -99,9 +117,11 @@ export default function AuditLogsPage() {
     <div className="page-wrap">
       <div className="page-head">
         <div>
-          <h1 className="page-title">审计日志</h1>
+          <h1 className="page-title">{isGlobal ? '全站审计日志' : `${SYSTEM_LABEL[scope]}审计日志`}</h1>
           <p className="page-sub">
-            {isAdmin ? '全平台操作留痕与字段级变更快照，仅管理员可查看全部模块' : '设备管家模块操作记录追溯'}
+            {isGlobal
+              ? '全平台操作留痕与字段级变更快照，支持按子系统与模块联合追溯'
+              : `仅展示${SYSTEM_LABEL[scope]}范围内的业务、人员与字典操作日志`}
           </p>
         </div>
         <Button icon={<ReloadOutlined />} onClick={load} loading={loading}>
@@ -111,23 +131,37 @@ export default function AuditLogsPage() {
 
       <Card>
         <Space wrap style={{ marginBottom: 16 }}>
-          {isAdmin && (
+          {isGlobal && (
             <Select
-              value={moduleFilter}
+              value={systemFilter}
               onChange={(v) => {
-                setModuleFilter(v)
+                setSystemFilter(v)
                 setPage(1)
               }}
-              style={{ width: 130 }}
+              style={{ width: 135 }}
               options={[
-                { value: 'all', label: '全部模块' },
-                { value: 'auth', label: '认证安全' },
+                { value: 'all', label: '全部系统' },
+                { value: 'admin', label: '平台总控台' },
                 { value: 'ledger', label: '工作台账' },
                 { value: 'equipment', label: '设备管家' },
-                { value: 'system', label: '系统管理' },
               ]}
             />
           )}
+          <Select
+            value={moduleFilter}
+            onChange={(v) => {
+              setModuleFilter(v)
+              setPage(1)
+            }}
+            style={{ width: 130 }}
+            options={[
+              { value: 'all', label: '全部模块' },
+              { value: 'auth', label: '认证安全' },
+              { value: 'ledger', label: '工作台账' },
+              { value: 'equipment', label: '设备管家' },
+              { value: 'system', label: '系统管理' },
+            ]}
+          />
           <Select
             allowClear
             placeholder="操作人"
@@ -163,7 +197,7 @@ export default function AuditLogsPage() {
           loading={loading}
           dataSource={items}
           columns={columns}
-          scroll={{ x: 920 }}
+          scroll={{ x: 960 }}
           pagination={{
             current: page,
             pageSize,

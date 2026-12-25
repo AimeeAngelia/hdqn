@@ -52,8 +52,7 @@ spring:
       add-mappings: true
       cache:
         cachecontrol:
-          max-age: 7d
-          cache-public: true
+          no-store: true
 
 app:
   # 首次启动若 users 表为空，使用该口令创建初始管理员 admin

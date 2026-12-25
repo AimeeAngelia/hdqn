@@ -1,6 +1,6 @@
 # Ubuntu 22.04 部署与运维手册
 
-## 方案 A：Docker Compose 一键部署（推荐）
+## 方案 A：Docker Compose 一键交互式部署（推荐）
 
 ### 1. 服务器前置准备（Ubuntu 22.04 LTS）
 
@@ -12,33 +12,36 @@ sudo usermod -aG docker "$USER"
 docker --version && docker compose version
 ```
 
-### 2. 上传代码与配置环境变量
+### 2. 拉取代码并运行交互式部署向导
+
+**无需手动复制或编辑 `.env`**：直接执行部署脚本，内部数据库密码与会话签名密钥会自动强随机生成，你只需按中文提示确认 **4 个问题**（每项都有默认值与解释，一路回车也可完成）：
 
 ```bash
 sudo mkdir -p /opt/hdqn && sudo chown "$USER:$USER" /opt/hdqn
 git clone <你的仓库地址> /opt/hdqn
 cd /opt/hdqn
-
-cp deploy/.env.example deploy/.env
-nano deploy/.env
-```
-
-务必修改：`DB_PASSWORD`、`MYSQL_ROOT_PASSWORD`、`APP_PASSWORD`、`APP_SECRET`（可用 `openssl rand -base64 32` 生成）。
-
-### 3. 启动全栈服务
-
-```bash
 bash deploy/scripts/deploy-ubuntu.sh
 ```
 
-首次启动 Flyway 会自动创建范式化表结构，同时初始化默认部门/分类/存放位置与管理员账号 `admin`（口令来自 `APP_PASSWORD`）。登录后请立即修改管理员口令。
+向导仅询问 4 项：
+1. **Web 访问端口（`HTTP_PORT`）**：默认 `80`；若宿主机已有站点占用 80，可改填 `8080` 或 `18080`。
+2. **总系统管理员 `admin` 初始口令（`APP_PASSWORD`）**：仅首次空库启动生效；回车自动生成 16 位强随机口令并在结束时打印一次，也可自定义（至少 8 位）。
+3. **HTTPS 安全 Cookie 策略（`APP_COOKIE_SECURE`）**：默认 `auto`（HTTP IP 可直接登录，套上 HTTPS 域名/反代后自动启用 `Secure`）。
+4. **后端 JVM 内存档位（`JAVA_OPTS`）**：脚本自动读取本机物理内存并推荐对应档位（2GB 轻量 / 4GB 标准 / 8GB+ 充裕）。
+
+> 日常更新代码后再次执行 `bash deploy/scripts/deploy-ubuntu.sh`，默认回车沿用已有 `deploy/.env` 重新构建启动。如需 CI/自动化无交互部署，可传入 `--non-interactive`（支持环境变量覆盖）。
+
+### 3. 登录后初始配置
+
+用总系统管理员 `admin` 登录 `http://<服务器IP>[:端口]/app/`，会自动进入 **平台总控台**：
+1. 点击左下角头像 → **修改口令**；
+2. 在「全部人员与账号」中创建各子系统的管理员（台账管理员 / 设备管理员 / 设备库管）与普通成员；
+3. 子系统管理员登录后即可自主管理本系统人员、本系统字典与本系统审计日志。
 
 ### 4. 一键验收与冒烟测试
 
 ```bash
-bash deploy/scripts/verify-ubuntu.sh
-# 或仅跑接口冒烟
-bash deploy/scripts/api-smoke.sh http://127.0.0.1 admin '你的管理员密码'
+bash deploy/scripts/api-smoke.sh http://127.0.0.1:<端口> admin '<管理员口令>'
 ```
 
 ### 5. 定时备份
@@ -53,7 +56,7 @@ sudo crontab -e
 
 ## 方案 B：裸机 systemd + Nginx（适合离线内网服务器）
 
-1. 在构建机安装 `JDK 17+`、`Maven`、`Node 22` 后执行 `bash tools/build-all.sh`，产出单 Jar：`backend/target/hdqn-platform.jar`。
+1. 在构建机安装 `JDK 17+`、`Node 20+` 后执行 `bash tools/build-all.sh`（内置 Maven Wrapper，无需预装 Maven），产出单 Jar：`backend/target/hdqn-platform.jar`。
 2. 在生产机创建数据库（执行 `deploy/mysql/init.sql`）并授权给 `hdqn` 用户。
 3. 部署 Jar 与环境变量：
    ```bash

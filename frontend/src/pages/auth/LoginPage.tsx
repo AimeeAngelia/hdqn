@@ -33,18 +33,18 @@ export default function LoginPage({ onSuccess }: { onSuccess: (user: User) => vo
           </div>
 
           <h1 className="login-headline">
-            工作台账与设备管家
+            统一登录入口
             <br />
-            一套账号，统一协作。
+            按所属系统，自动分流。
           </h1>
           <p className="login-desc">
-            整合推文台账、发布计划、大型活动记录与设备全生命周期借还维修管理。基于统一角色权限与审计留痕，随时掌控中心运行状态。
+            根据登录账号的授权范围，自动进入平台总控台、工作台账或设备管家。不同部门数据与管理权限严格隔离，全操作审计留痕。
           </p>
 
           <div className="login-pills">
-            <span>推文三态流转</span>
-            <span>计划月历联动</span>
-            <span>器材借还审批</span>
+            <span>统一身份认证</span>
+            <span>多系统权限隔离</span>
+            <span>分级管理员治理</span>
             <span>全量操作留痕</span>
           </div>
         </section>
@@ -54,8 +54,8 @@ export default function LoginPage({ onSuccess }: { onSuccess: (user: User) => vo
             <a href="/" className="login-back-link">
               <ArrowLeftOutlined /> 返回河大青年首页
             </a>
-            <h2>登录统一工作平台</h2>
-            <p>使用中心分配的统一账号进入工作台账与设备管家</p>
+            <h2>登录河大青年工作平台</h2>
+            <p>使用管理员分配的账号登录，系统将自动进入您所属的工作台</p>
           </div>
 
           <Form layout="vertical" size="large" onFinish={handleFinish} autoComplete="off">

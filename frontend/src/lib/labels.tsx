@@ -1,19 +1,42 @@
 import { Tag, Tooltip } from 'antd'
-import type { Owned, Role } from '../types/common'
+import type { Owned, Role, SystemCode } from '../types/common'
 import type { BorrowStatus, DeviceStatus, RepairStatus } from '../types/equipment'
 import type { ArticleStatus, PlanState } from '../types/ledger'
 import { ownerLabel } from './permission'
 
-export const ROLE_LABEL: Record<Role, string> = {
-  admin: '管理员',
-  manager: '设备库管',
-  user: '普通用户',
+export const SYSTEM_LABEL: Record<SystemCode, string> = {
+  admin: '平台总控台',
+  ledger: '工作台账',
+  equipment: '设备管家',
 }
 
-export const ROLE_COLOR: Record<Role, string> = {
+export const SYSTEM_COLOR: Record<SystemCode, string> = {
+  admin: 'magenta',
+  ledger: 'blue',
+  equipment: 'cyan',
+}
+
+export function systemRoleLabel(systemCode: SystemCode, role: Role | string): string {
+  if (role === 'super_admin') return '总系统管理员'
+  if (systemCode === 'ledger') {
+    if (role === 'admin') return '台账管理员'
+    if (role === 'member') return '台账成员'
+  }
+  if (systemCode === 'equipment') {
+    if (role === 'admin') return '设备管理员'
+    if (role === 'manager') return '设备库管'
+    if (role === 'member') return '设备成员'
+  }
+  if (role === 'admin') return '管理员'
+  if (role === 'manager') return '设备库管'
+  return '普通成员'
+}
+
+export const ROLE_COLOR: Record<string, string> = {
+  super_admin: 'magenta',
   admin: 'purple',
   manager: 'cyan',
-  user: 'blue',
+  member: 'blue',
 }
 
 export const ARTICLE_STATUS_LABEL: Record<ArticleStatus, string> = {
@@ -70,10 +93,19 @@ export const REPAIR_STATUS_COLOR: Record<RepairStatus, string> = {
   done: 'green',
 }
 
-export function RoleTag({ role }: { role: Role }) {
+export function SystemTag({ systemCode }: { systemCode: string }) {
+  const code = systemCode as SystemCode
   return (
-    <Tag color={ROLE_COLOR[role]} bordered={false} style={{ marginInlineEnd: 0 }}>
-      {ROLE_LABEL[role]}
+    <Tag color={SYSTEM_COLOR[code] ?? 'default'} bordered={false} style={{ marginInlineEnd: 0 }}>
+      {SYSTEM_LABEL[code] ?? systemCode}
+    </Tag>
+  )
+}
+
+export function RoleTag({ systemCode, role }: { systemCode: SystemCode; role: Role | string }) {
+  return (
+    <Tag color={ROLE_COLOR[role] ?? 'default'} bordered={false} style={{ marginInlineEnd: 0 }}>
+      {systemRoleLabel(systemCode, role)}
     </Tag>
   )
 }

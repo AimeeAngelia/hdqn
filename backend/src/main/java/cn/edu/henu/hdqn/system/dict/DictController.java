@@ -4,7 +4,6 @@ import cn.edu.henu.hdqn.common.ApiResponse;
 import cn.edu.henu.hdqn.security.AuthInterceptor;
 import cn.edu.henu.hdqn.security.AuthUser;
 import cn.edu.henu.hdqn.security.ClientIp;
-import cn.edu.henu.hdqn.security.RequireRole;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -31,12 +30,13 @@ public class DictController {
   }
 
   @GetMapping
-  public ApiResponse<List<DictRepository.DictItem>> list(@PathVariable String type) {
-    return ApiResponse.ok(dicts.list(type));
+  public ApiResponse<List<DictRepository.DictItem>> list(
+      @PathVariable String type,
+      @RequestAttribute(AuthInterceptor.CURRENT_USER) AuthUser user) {
+    return ApiResponse.ok(dicts.list(type, user));
   }
 
   @PostMapping
-  @RequireRole({"admin"})
   public ApiResponse<DictRepository.DictItem> create(
       @PathVariable String type,
       @RequestBody(required = false) DictInput input,
@@ -46,7 +46,6 @@ public class DictController {
   }
 
   @PutMapping("/{id}")
-  @RequireRole({"admin"})
   public ApiResponse<DictRepository.DictItem> rename(
       @PathVariable String type,
       @PathVariable long id,
@@ -57,7 +56,6 @@ public class DictController {
   }
 
   @DeleteMapping("/{id}")
-  @RequireRole({"admin"})
   public ApiResponse<Void> delete(
       @PathVariable String type,
       @PathVariable long id,

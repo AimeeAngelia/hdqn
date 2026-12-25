@@ -4,6 +4,8 @@ import cn.edu.henu.hdqn.common.ApiResponse;
 import cn.edu.henu.hdqn.security.AuthInterceptor;
 import cn.edu.henu.hdqn.security.AuthUser;
 import cn.edu.henu.hdqn.security.ClientIp;
+import cn.edu.henu.hdqn.security.RequireSystem;
+import cn.edu.henu.hdqn.security.SystemRegistry;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -19,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/ledger/events")
+@RequireSystem(SystemRegistry.LEDGER)
 public class EventController {
 
   public record ImportInput(List<EventService.ImportRow> rows) {

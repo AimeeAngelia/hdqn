@@ -108,7 +108,7 @@ public class PlanService {
         Texts.clean(input.category(), 50), Texts.clean(input.remark(), 1000), user.id(), clock.now());
 
     PlanView created = view(id);
-    audit.log("ledger", user, "plan.create", "plan", id,
+    audit.log("ledger", "ledger", user, "plan.create", "plan", id,
         "新增计划「" + title + "」（" + plannedDate + "）", Map.of("record", snapshot(created)), ip);
     return created;
   }
@@ -143,7 +143,7 @@ public class PlanService {
     AuditService.addChange(changes, "备注", existing.remark(), remark);
 
     PlanView updated = view(id);
-    audit.log("ledger", user, "plan.update", "plan", id,
+    audit.log("ledger", "ledger", user, "plan.update", "plan", id,
         "修改计划「" + title + "」" + (changes.isEmpty() ? "" : "：" + AuditService.join(changes)),
         Map.of("before", snapshot(existing), "after", snapshot(updated)), ip);
     return updated;
@@ -160,7 +160,7 @@ public class PlanService {
     // 单向外键 ON DELETE SET NULL 会自动解绑关联推文，无需手动回写
     plans.delete(id);
 
-    audit.log("ledger", user, "plan.delete", "plan", id,
+    audit.log("ledger", "ledger", user, "plan.delete", "plan", id,
         "删除计划「" + existing.title() + "」（" + existing.plannedDate() + "）",
         Map.of("record", snapshot(existing)), ip);
   }
@@ -183,7 +183,7 @@ public class PlanService {
       plans.delete(id);
       removed.add(row);
     }
-    audit.log("ledger", user, "plan.bulk_delete", "plan", null, "批量删除 " + removed.size() + " 条计划",
+    audit.log("ledger", "ledger", user, "plan.bulk_delete", "plan", null, "批量删除 " + removed.size() + " 条计划",
         Map.of("removed", removed.stream().map(row -> row.plannedDate() + " " + row.title()).toList()), ip);
     return removed.size();
   }
@@ -204,7 +204,7 @@ public class PlanService {
     articles.clearPlanId(planId);
     articles.updatePlanId(articleId, planId);
 
-    audit.log("ledger", user, "plan.link", "plan", planId,
+    audit.log("ledger", "ledger", user, "plan.link", "plan", planId,
         "将推文「" + article.title() + "」关联到计划「" + plan.title() + "」（" + plan.plannedDate() + "）", null, ip);
     return view(planId);
   }
@@ -218,7 +218,7 @@ public class PlanService {
     requireOwner(plan.ownerId(), user, "只能操作自己录入的计划");
 
     articles.clearPlanId(planId);
-    audit.log("ledger", user, "plan.unlink", "plan", planId, "解除计划「" + plan.title() + "」的推文关联", null, ip);
+    audit.log("ledger", "ledger", user, "plan.unlink", "plan", planId, "解除计划「" + plan.title() + "」的推文关联", null, ip);
   }
 
   @Transactional
@@ -235,14 +235,14 @@ public class PlanService {
 
     Long occupiedBy = articles.findArticleIdByPlanId(planId);
     if (occupiedBy != null && occupiedBy != articleId) {
-      if (!user.isAdmin()) {
+      if (!user.isLedgerAdmin()) {
         throw ApiException.conflict("该计划已被其他推文占用，请联系管理员解除关联");
       }
       articles.updatePlanId(occupiedBy, null);
     }
     articles.updatePlanId(articleId, planId);
 
-    audit.log("ledger", user, "plan.link", "plan", planId,
+    audit.log("ledger", "ledger", user, "plan.link", "plan", planId,
         "将推文「" + article.title() + "」关联到计划「" + plan.title() + "」（" + plan.plannedDate() + "）", null, ip);
     return new LinkedPlan(plan.id(), plan.title(), plan.plannedDate());
   }
@@ -305,7 +305,7 @@ public class PlanService {
       inserted += 1;
     }
 
-    audit.log("ledger", user, "plan.import", "plan", null,
+    audit.log("ledger", "ledger", user, "plan.import", "plan", null,
         "导入发布计划：新增 " + inserted + " 条，跳过重复 " + skipped + " 条"
             + (errors.isEmpty() ? "" : "，" + errors.size() + " 行有误"),
         Map.of("inserted", inserted, "skipped", skipped, "errors", errors), ip);
@@ -314,7 +314,7 @@ public class PlanService {
   }
 
   private void requireOwner(Long ownerId, AuthUser user, String message) {
-    if (user.isAdmin()) {
+    if (user.isLedgerAdmin()) {
       return;
     }
     if (ownerId == null || !ownerId.equals(user.id())) {

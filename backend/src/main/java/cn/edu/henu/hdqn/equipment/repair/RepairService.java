@@ -58,7 +58,7 @@ public class RepairService {
     if ("available".equals(device.status())) {
       devices.setStatus(input.deviceId(), "repair", clock.now());
     }
-    audit.log("equipment", user, "repair.create", "device", input.deviceId(),
+    audit.log("equipment", "equipment", user, "repair.create", "device", input.deviceId(),
         "提交报修「" + device.code() + " " + device.name() + "」：" + description, null, ip);
     return new RepairDtos.RepairCreateResult(id);
   }
@@ -79,7 +79,7 @@ public class RepairService {
     if (device != null && "repair".equals(device.status())) {
       devices.setStatus(record.deviceId(), "available", clock.now());
     }
-    audit.log("equipment", user, "repair.resolve", "device", record.deviceId(),
+    audit.log("equipment", "equipment", user, "repair.resolve", "device", record.deviceId(),
         "完成维修工单 #" + id + "（处理结果：" + (result == null ? "无" : result) + "）", null, ip);
   }
 
@@ -90,6 +90,6 @@ public class RepairService {
       throw ApiException.notFound("维修工单不存在");
     }
     repairs.delete(id);
-    audit.log("equipment", user, "repair.delete", "device", record.deviceId(), "删除维修工单 #" + id, null, ip);
+    audit.log("equipment", "equipment", user, "repair.delete", "device", record.deviceId(), "删除维修工单 #" + id, null, ip);
   }
 }

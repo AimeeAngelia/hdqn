@@ -5,7 +5,8 @@ import cn.edu.henu.hdqn.common.PageResponse;
 import cn.edu.henu.hdqn.security.AuthInterceptor;
 import cn.edu.henu.hdqn.security.AuthUser;
 import cn.edu.henu.hdqn.security.ClientIp;
-import cn.edu.henu.hdqn.security.RequireRole;
+import cn.edu.henu.hdqn.security.RequireSystem;
+import cn.edu.henu.hdqn.security.SystemRegistry;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/equipment/borrows")
+@RequireSystem(SystemRegistry.EQUIPMENT)
 public class BorrowController {
 
   private final BorrowService borrows;
@@ -65,7 +67,7 @@ public class BorrowController {
   }
 
   @PostMapping("/{id}/approve")
-  @RequireRole({"admin", "manager"})
+  @RequireSystem(value = SystemRegistry.EQUIPMENT, roles = {"admin", "manager"})
   public ApiResponse<Void> approve(
       @PathVariable long id,
       @RequestBody(required = false) BorrowService.ApproveInput input,
@@ -76,7 +78,7 @@ public class BorrowController {
   }
 
   @PostMapping("/{id}/reject")
-  @RequireRole({"admin", "manager"})
+  @RequireSystem(value = SystemRegistry.EQUIPMENT, roles = {"admin", "manager"})
   public ApiResponse<Void> reject(
       @PathVariable long id,
       @RequestBody(required = false) BorrowService.RejectInput input,

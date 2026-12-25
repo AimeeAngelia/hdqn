@@ -1,10 +1,11 @@
 package cn.edu.henu.hdqn.system.audit;
 
+import cn.edu.henu.hdqn.common.ApiException;
 import cn.edu.henu.hdqn.common.ApiResponse;
 import cn.edu.henu.hdqn.common.Texts;
 import cn.edu.henu.hdqn.security.AuthInterceptor;
 import cn.edu.henu.hdqn.security.AuthUser;
-import cn.edu.henu.hdqn.security.RequireRole;
+import cn.edu.henu.hdqn.security.SystemRegistry;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -13,7 +14,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/system/logs")
-@RequireRole({"admin", "manager"})
 public class AuditController {
 
   private final AuditService audit;
@@ -25,6 +25,8 @@ public class AuditController {
   @GetMapping
   public ApiResponse<AuditLogPageView> list(
       @RequestAttribute(AuthInterceptor.CURRENT_USER) AuthUser user,
+      @RequestParam(defaultValue = "admin") String scope,
+      @RequestParam(required = false) String systemCode,
       @RequestParam(required = false) String module,
       @RequestParam(required = false) String userFilter,
       @RequestParam(required = false) String action,
@@ -36,9 +38,30 @@ public class AuditController {
       @RequestParam(defaultValue = "1") int page,
       @RequestParam(defaultValue = "20") int pageSize) {
 
-    String effectiveModule = user.isAdmin() ? normalizeBlank(module) : "equipment";
+    String normalizedScope = SystemRegistry.normalizeScope(scope);
+    String effectiveSystem;
+    if (SystemRegistry.ADMIN.equals(normalizedScope)) {
+      if (!user.superAdmin()) {
+        throw ApiException.forbidden("仅总系统管理员可查看全平台审计日志");
+      }
+      effectiveSystem = normalizeBlank(systemCode);
+    } else if (SystemRegistry.LEDGER.equals(normalizedScope)) {
+      if (!user.isLedgerAdmin()) {
+        throw ApiException.forbidden("仅工作台账管理员可查看台账审计日志");
+      }
+      effectiveSystem = SystemRegistry.LEDGER;
+    } else if (SystemRegistry.EQUIPMENT.equals(normalizedScope)) {
+      if (!user.canManageEquipment()) {
+        throw ApiException.forbidden("仅设备管理员或设备库管可查看设备审计日志");
+      }
+      effectiveSystem = SystemRegistry.EQUIPMENT;
+    } else {
+      throw ApiException.forbidden("无权查看该系统审计日志");
+    }
+
     AuditRepository.QueryFilter filter = new AuditRepository.QueryFilter(
-        effectiveModule,
+        effectiveSystem,
+        normalizeBlank(module),
         normalizeBlank(userFilter),
         normalizeBlank(action),
         normalizeBlank(entity),

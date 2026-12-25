@@ -3,9 +3,12 @@ package cn.edu.henu.hdqn.config;
 import cn.edu.henu.hdqn.security.AuthInterceptor;
 import cn.edu.henu.hdqn.security.RoleInterceptor;
 import java.util.Arrays;
+import java.util.concurrent.TimeUnit;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.CacheControl;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @Configuration
@@ -36,6 +39,17 @@ public class WebConfig implements WebMvcConfigurer {
             "/api/v1/health",
             "/api/v1/auth/login",
             "/api/v1/auth/logout");
+  }
+
+  @Override
+  public void addResourceHandlers(ResourceHandlerRegistry registry) {
+    CacheControl immutable = CacheControl.maxAge(30, TimeUnit.DAYS).cachePublic().immutable();
+    registry.addResourceHandler("/assets/**")
+        .addResourceLocations("classpath:/static/assets/")
+        .setCacheControl(immutable);
+    registry.addResourceHandler("/fonts/**")
+        .addResourceLocations("classpath:/static/fonts/")
+        .setCacheControl(immutable);
   }
 
   @Override

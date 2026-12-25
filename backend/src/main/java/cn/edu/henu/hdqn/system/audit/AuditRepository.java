@@ -16,6 +16,9 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class AuditRepository {
 
+  private static final String COLUMNS =
+      "id, system_code, module, user_id, username, display_name, role, action, entity, entity_id, summary, detail, ip, created_at";
+
   private final JdbcTemplate jdbc;
   private final ObjectMapper mapper;
 
@@ -24,17 +27,18 @@ public class AuditRepository {
     this.mapper = mapper;
   }
 
-  public void insert(String module, Long userId, String username, String displayName, String role,
+  public void insert(String systemCode, String module, Long userId, String username, String displayName, String role,
       String action, String entity, Long entityId, String summary, String detailJson, String ip, LocalDateTime now) {
     jdbc.update("""
         INSERT INTO audit_logs
-          (module, user_id, username, display_name, role, action, entity, entity_id, summary, detail, ip, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, module, userId, username, displayName, role, action, entity, entityId, summary, detailJson, ip,
-        Timestamp.valueOf(now));
+          (system_code, module, user_id, username, display_name, role, action, entity, entity_id, summary, detail, ip, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, systemCode, module, userId, username, displayName, role, action, entity, entityId, summary, detailJson,
+        ip, Timestamp.valueOf(now));
   }
 
   public record QueryFilter(
+      String systemCode,
       String module,
       String username,
       String action,
@@ -60,36 +64,51 @@ public class AuditRepository {
     params.add(filter.pageSize());
     params.add((filter.page() - 1) * filter.pageSize());
     return jdbc.query(
-        "SELECT id, module, user_id, username, display_name, role, action, entity, entity_id, summary, detail, ip, created_at"
-            + " FROM audit_logs" + where + " ORDER BY id DESC LIMIT ? OFFSET ?",
+        "SELECT " + COLUMNS + " FROM audit_logs" + where + " ORDER BY id DESC LIMIT ? OFFSET ?",
         (rs, rowNum) -> map(rs),
         params.toArray());
   }
 
-  public List<AuditLogView> recentByModule(String module, int limit) {
+  public List<AuditLogView> recentAll(int limit) {
     return jdbc.query(
-        "SELECT id, module, user_id, username, display_name, role, action, entity, entity_id, summary, detail, ip, created_at"
-            + " FROM audit_logs WHERE module = ? ORDER BY id DESC LIMIT ?",
-        (rs, rowNum) -> map(rs), module, limit);
+        "SELECT " + COLUMNS + " FROM audit_logs ORDER BY id DESC LIMIT ?",
+        (rs, rowNum) -> map(rs), limit);
+  }
+
+  public List<AuditLogView> recentBySystem(String systemCode, int limit) {
+    return jdbc.query(
+        "SELECT " + COLUMNS + " FROM audit_logs WHERE system_code = ? ORDER BY id DESC LIMIT ?",
+        (rs, rowNum) -> map(rs), systemCode, limit);
   }
 
   public List<AuditLogView> listByEntity(String entity, long entityId, int limit) {
     return jdbc.query(
-        "SELECT id, module, user_id, username, display_name, role, action, entity, entity_id, summary, detail, ip, created_at"
-            + " FROM audit_logs WHERE entity = ? AND entity_id = ? ORDER BY id DESC LIMIT ?",
+        "SELECT " + COLUMNS + " FROM audit_logs WHERE entity = ? AND entity_id = ? ORDER BY id DESC LIMIT ?",
         (rs, rowNum) -> map(rs), entity, entityId, limit);
   }
 
-  public List<String> distinctUsers(String module) {
-    if (module != null && !module.isBlank()) {
-      return jdbc.queryForList("SELECT DISTINCT username FROM audit_logs WHERE module = ? ORDER BY username",
-          String.class, module);
+  public List<String> distinctUsers(String systemCode, String module) {
+    List<String> clauses = new ArrayList<>();
+    List<Object> params = new ArrayList<>();
+    if (systemCode != null && !systemCode.isBlank()) {
+      clauses.add("system_code = ?");
+      params.add(systemCode.trim());
     }
-    return jdbc.queryForList("SELECT DISTINCT username FROM audit_logs ORDER BY username", String.class);
+    if (module != null && !module.isBlank()) {
+      clauses.add("module = ?");
+      params.add(module.trim());
+    }
+    String where = clauses.isEmpty() ? "" : " WHERE " + String.join(" AND ", clauses);
+    return jdbc.queryForList("SELECT DISTINCT username FROM audit_logs" + where + " ORDER BY username",
+        String.class, params.toArray());
   }
 
   private String buildWhere(QueryFilter filter, List<Object> params) {
     List<String> clauses = new ArrayList<>();
+    if (filter.systemCode() != null && !filter.systemCode().isBlank()) {
+      clauses.add("system_code = ?");
+      params.add(filter.systemCode().trim());
+    }
     if (filter.module() != null && !filter.module().isBlank()) {
       clauses.add("module = ?");
       params.add(filter.module().trim());
@@ -146,6 +165,7 @@ public class AuditRepository {
     }
     return new AuditLogView(
         rs.getLong("id"),
+        rs.getString("system_code"),
         rs.getString("module"),
         userId,
         rs.getString("username"),

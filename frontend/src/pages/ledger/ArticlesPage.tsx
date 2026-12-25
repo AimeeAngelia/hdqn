@@ -42,7 +42,7 @@ const importColumns: ColumnsType<ParsedArticleRow> = [
 
 export default function Articles() {
   const { message, modal } = AntdApp.useApp()
-  const { user, isAdmin } = useAuth()
+  const { user, isLedgerAdmin } = useAuth()
   const meta = useMeta()
 
   const [rows, setRows] = useState<Article[]>([])
@@ -374,7 +374,7 @@ export default function Articles() {
             pageSizeOptions: [10, 20, 50, 100],
           }}
           locale={{
-            emptyText: isAdmin
+            emptyText: isLedgerAdmin
               ? '还没有推文记录，点击右上角「新增记录」开始登记'
               : '当前条件下没有记录，可切换「只看我的」或新增自己的记录',
           }}

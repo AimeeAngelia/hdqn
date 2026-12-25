@@ -1,7 +1,7 @@
 import type { Owned, User } from '../types/common'
 
 export function canModifyOwned(user: User, row: Owned): boolean {
-  if (user.role === 'admin') return true
+  if (user.superAdmin || user.systemRoles?.ledger === 'admin') return true
   return row.ownerId !== null && row.ownerId === user.id
 }
 

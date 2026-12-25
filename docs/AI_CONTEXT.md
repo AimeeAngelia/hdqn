@@ -1,136 +1,88 @@
 # HDQN Platform — AI / Coding Agent Context
 
-This file is a dense, machine-oriented architectural reference for LLMs and coding agents working in this repository. For human onboarding prose, see [PROJECT_GUIDE.md](./PROJECT_GUIDE.md).
+Dense machine-oriented reference for LLMs and coding agents. For human prose, see [PROJECT_GUIDE.md](./PROJECT_GUIDE.md).
 
 ## 1. Identity & Runtime Stack
 
 - **Name**: 河南大学青年融媒体中心综合管理平台 (`hdqn-platform`, v2.0.0)
-- **Backend Root Package**: `cn.edu.henu.hdqn` (`groupId=cn.edu.henu`, `artifactId=hdqn-platform`)
-- **Backend Stack**: Spring Boot `3.5.16`, Java `17` target, `spring-boot-starter-web`, `spring-boot-starter-validation`, `spring-boot-starter-jdbc`, `JdbcTemplate` (no JPA/Hibernate), Flyway (`flyway-core`, `flyway-mysql`), `mysql-connector-j`, `spring-security-crypto` (`BCryptPasswordEncoder`), JUnit 5 + H2 (`test` scope; `runtime` scope only under `-Pdev`).
-- **Build Tool**: Maven Wrapper in `backend/` (`./mvnw`, `.\mvnw.cmd`, Maven `3.9.9`, `only-script`).
-- **Frontend Stack**: `hdqn-platform-web` (v2.0.0), **Vite 5 MPA** (`base: '/'`), React `18.3.1`, TypeScript `~5.6.3` (`strict: true`), React Router `6.28.0`, Ant Design `5.22.2` + `@ant-design/icons`, ECharts `5.5.1`, `xlsx` `0.18.5`, `dayjs`, ESLint `9` (`--max-warnings 0`). Node `>=20`.
-- **Database**: MySQL `8.0` (InnoDB, `utf8mb4`, `utf8mb4_0900_ai_ci`, `+08:00`). Local preview/tests: H2 in-memory with `MODE=MySQL;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;DB_CLOSE_DELAY=-1`.
-- **Target Production OS**: Ubuntu `22.04` LTS. Primary: Docker Compose (`hdqn-mysql`, `hdqn-backend`, `hdqn-nginx`). Fallback: bare-metal `systemd` single fat JAR + Nginx.
+- **Root Package**: `cn.edu.henu.hdqn` (`groupId=cn.edu.henu`, `artifactId=hdqn-platform`)
+- **Backend**: Spring Boot `3.5.16`, Java `17` target, `JdbcTemplate`, Flyway, `mysql-connector-j`, `spring-security-crypto` (`BCryptPasswordEncoder`), Maven Wrapper (`./mvnw`, `.\mvnw.cmd`, Maven `3.9.9`, `only-script`). H2 runtime ONLY under Maven profile `-Pdev`.
+- **Frontend**: `hdqn-platform-web`, **Vite 5 MPA** (`base: '/'`), React `18.3.1`, TypeScript `~5.6.3` (`strict: true`), React Router `6.28.0`, Ant Design `5.22.2`, ECharts `5.5.1`, `xlsx` `0.18.5`, ESLint `9` (`--max-warnings 0`).
+- **Database**: MySQL `8.0` (`utf8mb4` / `utf8mb4_0900_ai_ci`, `+08:00`); tests & `-Pdev` use H2 MySQL mode.
+- **Target OS**: Ubuntu `22.04` LTS (Docker Compose primary via interactive `deploy/scripts/deploy-ubuntu.sh`; bare-metal `systemd` fallback).
 
 ## 2. Hard Invariants (NEVER Violate)
 
-1. **Package name**: Always `cn.edu.henu.hdqn`. Do not introduce legacy names (`youth`, `qingmei`).
-2. **Zero legacy compatibility**: No SCrypt/BouncyCastle, no `SNAKE_CASE` Jackson config, no `/portal` redirects, no SQLite scripts, no `archive/` directories.
-3. **Pure `camelCase` JSON contracts**: All HTTP DTOs are Java `record` types wrapped in `ApiResponse<T>` (`{code, message, data}`) or `PageResponse<T>` (`{items, total, page, pageSize}`). Do NOT return `Map<String, Object>` from business controllers.
-4. **Dialect-neutral SQL**: Do NOT use `DATE_FORMAT`, `FIND_IN_SET`, `julianday`, `DATEDIFF`, or other MySQL-only / SQLite-only SQL functions. Keep queries compatible with both MySQL 8 and H2 MySQL mode.
-5. **KeyHolder rule**: Always pass `new String[]{"id"}` to `connection.prepareStatement(sql, new String[]{"id"})` (never `Statement.RETURN_GENERATED_KEYS`) so H2 does not fail on multi-column generated keys.
-6. **Flyway immutability**: Never mutate `V1__init_schema.sql` for schema evolution; add `V2__*.sql`, etc.
-7. **Unidirectional 1:1 FK**: `ledger_articles.plan_id` has `UNIQUE` + `FOREIGN KEY REFERENCES ledger_plans(id) ON DELETE SET NULL`. Do NOT add `article_id` back to `ledger_plans`.
-8. **Normalized borrows**: `equipment_borrows` has NO `borrower_name` or `condition_out` columns. Join `users` for applicant/approver names.
-9. **Vite MPA isolation**:
-   - Entry 1 (`frontend/index.html` → `/`): uses `frontend/src/portal/main.ts` + `portal.css` + `/fonts/fonts.css`. MUST NOT import `react`, `antd`, `@ant-design/icons`, `echarts`, or `xlsx`. Verify `frontend/dist/index.html` after build.
-   - Entry 2 (`frontend/app/index.html` → `/app/`): uses `frontend/src/main.tsx` + `App.tsx`.
-   - `base: '/'` means Vite emits `/assets/*` and copies `public/fonts/*` to `/fonts/*`. Keep `SpaFallbackFilter.java`, `deploy/nginx/docker.conf`, `deploy/nginx/ubuntu-host.conf`, `.gitignore`, and `tools/build-all.{sh,ps1}` synchronized on `/assets/` and `/fonts/`.
-10. **Portal 3.9s intro animation**: DO NOT remove, shorten, or gate the portal intro animation (`1750ms` `intro-leave`, `2150ms` `intro-color`, `2650ms` `intro-lift` + `boot()`, `3900ms` DOM removal; `3000ms`/`6200ms` fallbacks; skip via `wheel`/`touchstart`/`keydown`/`click`; `prefers-reduced-motion` honored). It must play on every load/refresh.
-11. **Single-source-of-truth frontend routing**: Register every `/app/*` page ONLY in `frontend/src/router/routes.tsx` (`APP_ROUTES`) using `React.lazy(() => import(...))` (all page files must have `export default`). Sidebar menu, active key matching, and `<RequireRole>` guards are derived automatically.
-12. **Dev profile isolation**: H2 runtime dependency exists ONLY inside Maven profile `dev` (`-Pdev`) and `application-dev.yml`. Never move H2 into default `runtime` dependencies.
-13. **Auth cookie & BCrypt**: `PasswordService` accepts only `$2*` BCrypt hashes. `SessionService` issues `hdqn_session` (`HttpOnly`, `SameSite=Lax`, HMAC-SHA256, `Secure` controlled by `app.cookie-secure`: `auto`/`always`/`never`).
+1. Package name is strictly **`cn.edu.henu.hdqn`**. Zero legacy compatibility (no SCrypt, no `SNAKE_CASE`, no `archive/`).
+2. All API responses use Java `record` DTOs inside `ApiResponse<T>` / `PageResponse<T>` in pure `camelCase` (no `Map<String, Object>` responses).
+3. Dialect-neutral SQL (compatible with MySQL 8.0 and H2 MySQL mode). Always use `new String[]{"id"}` for `PreparedStatement` generated keys.
+4. Keep `ledger_articles.plan_id` unidirectional (`UNIQUE`, `ON DELETE SET NULL`). Do NOT add `article_id` to `ledger_plans` or `borrower_name`/`condition_out` to `equipment_borrows`.
+5. Never mutate `V1__init_schema.sql` once deployed in production; add `V2__*.sql` for future schema changes.
+6. **Multi-system RBAC model**:
+   - Unified login entry (`/app/`, `POST /api/v1/auth/login`) with `hdqn_session` HttpOnly HMAC-SHA256 cookie.
+   - `users.is_super_admin` grants full access to `admin`, `ledger`, `equipment`.
+   - `user_system_roles (user_id, system_code, role)` binds non-super-admins to business systems (`ledger`: `admin`/`member`; `equipment`: `admin`/`manager`/`member`).
+   - Users with `superAdmin=false` and empty `systemRoles` are rejected at login with HTTP `403`.
+   - Annotate every business controller with `@RequireSystem("<system>")` and privileged methods with `roles = {...}`. Never reintroduce global single-role `@RequireRole`.
+   - Scoped user management (`?scope=admin|ledger|equipment`): sub-admins CANNOT see/edit/reset/delete `superAdmin` accounts; for cross-system shared accounts (`systemRoles.size() > 1`), sub-admins may ONLY update the role inside their own scope or unbind (`DELETE /bind?scope=`).
+   - Scoped dicts: `departments` is `global` (read-only for sub-systems, write ONLY by `superAdmin`); `planCategories` is owned by `ledger`; `categories` & `locations` are owned by `equipment`.
+   - Scoped audit logs: every `audit.log(...)` call takes `(systemCode, module, user, ...)`. Queries require `?scope=admin|ledger|equipment` (`ledger` admin -> `ledger`, `equipment` admin/manager -> `equipment`, `superAdmin` -> all).
+7. **Vite MPA isolation**:
+   - `frontend/index.html` (`/`) → `src/portal/main.ts` + `portal.css` + `/fonts/fonts.css`. MUST stay completely free of `react`, `antd`, `echarts`, and `xlsx`.
+   - `frontend/app/index.html` (`/app/`) → `src/main.tsx`.
+   - **DO NOT modify, shorten, or disable** the ~3.9s portal intro animation.
+8. Register all `/app/*` routes ONLY in `frontend/src/router/routes.tsx` (`APP_ROUTES`, lazy imports) and systems in `frontend/src/router/systems.ts`. Sidebar menu, active key, system switcher, and `<RequireSystemAccess>` derive from them.
+9. Shell scripts (`*.sh`, `backend/mvnw`) MUST keep LF line endings and Git mode `100755`.
 
-## 3. Repository Ownership Map
+## 3. Repository Map
 
 ### Backend (`backend/src/main/java/cn/edu/henu/hdqn/`)
-- `HdqnPlatformApplication.java` — Spring Boot entrypoint.
 - `common/` — `ApiResponse`, `PageResponse`, `ApiException`, `GlobalExceptionHandler`, `ClockService`, `SqlErrors`, `Texts`.
-- `config/` — `AppProperties` (`app.*`), `WebConfig` (registers `AuthInterceptor` & `RoleInterceptor` on `/api/v1/**`, excludes `/health`, `/auth/login`, `/auth/logout`), `SpaFallbackFilter` (`/app`→301 `/app/`, `/app/**` without dot and not under `/app/assets/`, `/assets/`, `/fonts/` → forward `/app/index.html`), `HealthController`, `InitialAdminRunner` (seeds dicts if empty + creates `admin` if `users` empty).
-- `security/` — `AuthController`, `AuthInterceptor`, `RoleInterceptor`, `@RequireRole`, `AuthUser`, `ClientIp`, `LoginRateLimiter`, `PasswordService`, `SessionService`.
-- `system/` — `user/` (`UserController`, `UserService`, `UserRepository`, `UserView`), `dict/` (`DictController`, `DictService`, `DictRepository`), `audit/` (`AuditController`, `AuditService`, `AuditRepository`, `AuditLogView`, `AuditLogPageView`).
-- `ledger/` — `article/`, `plan/`, `event/`, `meta/` (`MetaController`), `stats/` (`StatsController`).
-- `equipment/` — `device/`, `borrow/`, `repair/`, `dashboard/` (`EquipmentDashboardController`).
-- Tests (`backend/src/test/java/cn/edu/henu/hdqn/`): `AuthAndRbacIntegrationTest`, `LedgerWorkflowIntegrationTest`, `EquipmentWorkflowIntegrationTest`.
+- `config/` — `AppProperties`, `WebConfig`, `SpaFallbackFilter` (`/assets/`, `/fonts/`, `/app/assets/` exempt from SPA fallback), `HealthController`, `InitialAdminRunner` (seeds `systems`, 4 dicts, initial `superAdmin` `admin`).
+- `security/` — `SystemRegistry`, `RequireSystem`, `AuthUser` (`superAdmin`, `systemRoles`, `accessibleSystems`), `AuthInterceptor`, `RoleInterceptor`, `AuthController`, `SessionService`, `PasswordService`, `LoginRateLimiter`, `ClientIp`.
+- `system/catalog/` — `SystemCatalogRepository`, `SystemCatalogController` (`GET /system/catalog`, `GET /system/overview`).
+- `system/user/` — `UserView`, `UserRepository`, `UserService`, `UserController` (scoped CRUD, `POST/DELETE /bind`, `reset-password`).
+- `system/dict/` — `DictRepository` (ownerScope enforcement), `DictService`, `DictController`.
+- `system/audit/` — `AuditLogView` (`systemCode`), `AuditRepository`, `AuditService`, `AuditController`.
+- `ledger/` — `@RequireSystem("ledger")`: `article/`, `plan/`, `event/`, `meta/` (merges `planCategories` dict), `stats/`. Ownership checks use `user.isLedgerAdmin()`.
+- `equipment/` — `@RequireSystem("equipment")`: `device/` (write requires `admin`/`manager`), `borrow/` (approve/reject requires `admin`/`manager`; list/overdue/return/cancel scoped for `member`), `repair/` (resolve requires `admin`/`manager`; delete requires `admin`), `dashboard/`.
+- Tests: `AuthAndRbacIntegrationTest`, `LedgerWorkflowIntegrationTest`, `EquipmentWorkflowIntegrationTest`.
 
-### Frontend (`frontend/`)
-- `index.html` — Portal HTML (`/`); links `/fonts/fonts.css`, loads `/src/portal/main.ts`, inline SVG favicon.
-- `app/index.html` — Admin SPA HTML (`/app/`); loads `/src/main.tsx`, inline SVG favicon.
-- `public/fonts/` — 208 localized font files (`fonts.css` + `.woff2`).
-- `vite.config.ts` — `base: process.env.VITE_BASE || '/'`, Rollup MPA inputs (`portal`, `app`), `manualChunks` (`react`, `antd`, `echarts`, `xlsx`), custom `appSpaFallback` dev middleware.
-- `src/portal/{main.ts,portal.css}` — Standalone portal logic (idle-sleeping `rAF` cursor ring, scroll progress, gallery horizontal scroll, timeline fill, counters, 3.9s intro sequence).
-- `src/main.tsx` — AntD `ConfigProvider` (zh_CN), `dayjs` zh-cn, `AntdApp`.
-- `src/App.tsx` — Session boot check, `LoginPage` gate, `AuthProvider`, `BrowserRouter basename="/app"`, `Shell` with `ErrorBoundary` + `Suspense` + `Routes` driven by `APP_ROUTES`.
-- `src/router/{routes.tsx,RequireRole.tsx}` — Single source of truth route table, `buildMenuItems(role)`, `resolveSelectedKey(pathname)`, RBAC guard rendering `ForbiddenPage` on mismatch.
-- `src/components/common/{ErrorBoundary.tsx,ForbiddenPage.tsx,ChangePasswordModal.tsx,EChart.tsx,ImportModal.tsx}`.
-- `src/api/{http.ts,auth.ts,ledger.ts,equipment.ts,system.ts}` — `request<T>()` prefixes `/api/v1`, sends `credentials: 'same-origin'`, dispatches `auth:expired` on HTTP 401.
-- `src/types/{common.ts,ledger.ts,equipment.ts}` — TS mirrors of Java DTOs.
-- `src/pages/` — `auth/LoginPage`, `ledger/{LedgerDashboardPage,ArticlesPage,PlansPage,EventsPage}`, `equipment/{EquipmentDashboardPage,DevicesPage,DeviceDetailPage,BorrowsPage,RepairsPage}`, `system/{DictsPage,UsersPage,AuditLogsPage}`.
+### Frontend (`frontend/src/`)
+- `portal/{main.ts,portal.css}` — Standalone portal (no React/AntD).
+- `types/common.ts` — `SystemCode`, `BusinessSystemCode`, `SystemRole`, `Role`, `User`, `UserInput`, `DictType`, `AuditLog`, `PlatformOverview`.
+- `api/system.ts` — Scoped user/bind/unbind, dict, catalog, overview, scoped audit log APIs.
+- `context/AuthContext.tsx` — `isSuperAdmin`, `accessibleSystems`, `roleIn`, `hasSystemAccess`, `isSystemAdmin`, `isLedgerAdmin`, `isEquipmentAdmin`, `canManageEquipment`.
+- `router/{systems.ts,routes.tsx,RequireSystemAccess.tsx}` — System metadata, default route resolver, single-source-of-truth route table across `admin` / `ledger` / `equipment`.
+- `App.tsx` — Unified login gate, dynamic system switcher (only shown when `accessibleSystems.length > 1`), per-system role banner & menu, `ErrorBoundary` + `Suspense`.
+- `pages/admin/AdminOverviewPage.tsx` — Super-admin console overview.
+- `pages/system/{UsersPage.tsx,DictsPage.tsx,AuditLogsPage.tsx}` — Reusable scoped management pages accepting `{ scope: SystemCode }`.
+- `pages/ledger/*`, `pages/equipment/*`, `pages/auth/LoginPage.tsx`.
 
-### Deploy & Scripts
-- `backend/Dockerfile` — Maven 3.9 build + Temurin 17 JRE runtime (non-root `hdqn`).
-- `deploy/nginx/{Dockerfile,docker.conf,ubuntu-host.conf}` — `docker.conf` serves `/web/dist/` at `/usr/share/nginx/html/` with 30d immutable cache on `/assets/` and `/fonts/`, `no-store` on `/app/`, proxy `/api/` to `backend:8080`.
-- `deploy/docker-compose.yml`, `deploy/.env.example`, `deploy/mysql/init.sql`.
-- `deploy/systemd/{hdqn-platform.service,hdqn-platform.env.example}`.
-- `deploy/scripts/{deploy-ubuntu.sh,backup-mysql.sh,api-smoke.sh,verify-ubuntu.sh}`.
-- `tools/{build-all.sh,build-all.ps1}` — Single fat JAR build embedding `frontend/dist/*` into `backend/src/main/resources/static/`.
+## 4. Database Schema (`V1__init_schema.sql`, 14 tables)
 
-## 4. Database Schema Quick Reference (`V1__init_schema.sql`, 11 tables)
-
-| Table | Key Constraints & Relations |
+| Table | Key Constraints |
 | --- | --- |
-| `departments` | PK `id`, UK `name` |
-| `equipment_categories` | PK `id`, UK `name` |
-| `equipment_locations` | PK `id`, UK `name` |
-| `users` | PK `id`, UK `username`, FK `department_id -> departments(id)`, `role` (`admin`/`manager`/`user`), `active` |
-| `audit_logs` | PK `id`, indexed by `created_at`, `module`, `(entity, entity_id)`, `username`, `action` |
+| `systems` | PK `code` (`ledger`, `equipment`) |
+| `departments` | PK `id`, UK `name` (global dict) |
+| `plan_categories` | PK `id`, UK `name` (`ledger` dict) |
+| `equipment_categories` | PK `id`, UK `name` (`equipment` dict) |
+| `equipment_locations` | PK `id`, UK `name` (`equipment` dict) |
+| `users` | PK `id`, UK `username`, `is_super_admin`, FK `department_id` |
+| `user_system_roles` | PK `id`, UK `(user_id, system_code)`, FK `user_id ON DELETE CASCADE`, FK `system_code` |
+| `audit_logs` | PK `id`, `system_code`, `module`, indexed by `created_at`, `system_code`, `module`, `username`, `action` |
 | `ledger_plans` | PK `id`, FK `owner_id -> users(id)` |
-| `ledger_articles` | PK `id`, **UK `plan_id`**, FK `plan_id -> ledger_plans(id) ON DELETE SET NULL`, FK `owner_id -> users(id)`, retains `source VARCHAR(100)` |
+| `ledger_articles` | PK `id`, UK `plan_id`, FK `plan_id -> ledger_plans(id) ON DELETE SET NULL`, FK `owner_id -> users(id)` |
 | `ledger_events` | PK `id`, FK `owner_id -> users(id)` |
-| `equipment_devices` | PK `id`, UK `code`, FK `category_id`, FK `location_id`, `status` (`available`/`borrowed`/`repairing`/`retired`) |
-| `equipment_borrows` | PK `id`, FK `device_id`, `applicant_id -> users`, `department_id -> departments`, `approver_id -> users`, `condition_in`, `status` (`pending`/approved states) |
-| `equipment_repairs` | PK `id`, FK `device_id`, `reporter_id -> users`, `status` (`pending`/resolved) |
+| `equipment_devices` | PK `id`, UK `code`, FK `category_id`, FK `location_id` |
+| `equipment_borrows` | PK `id`, FK `device_id`, `applicant_id`, `department_id`, `approver_id` |
+| `equipment_repairs` | PK `id`, FK `device_id`, `reporter_id` |
 
-## 5. REST API Contract Table (`/api/v1`)
-
-Auth default: authenticated session required unless marked `public`.
-
-| Domain | Method & Path | Role Restriction |
-| --- | --- | --- |
-| Health | `GET /api/v1/health` | `public` |
-| Auth | `POST /api/v1/auth/login` | `public` (IP rate-limited) |
-| Auth | `POST /api/v1/auth/logout` | `public` |
-| Auth | `GET /api/v1/auth/me` | authenticated |
-| Auth | `PUT /api/v1/auth/me/password` | authenticated |
-| Ledger | `GET/POST /api/v1/ledger/articles`, `PUT/DELETE /{id}`, `POST /bulk-delete`, `POST /import` | authenticated (service checks ownership for non-admin) |
-| Ledger | `GET/POST /api/v1/ledger/plans`, `PUT/DELETE /{id}`, `POST /bulk-delete`, `POST/DELETE /{id}/link`, `POST /import` | authenticated (ownership checked) |
-| Ledger | `GET/POST /api/v1/ledger/events`, `PUT/DELETE /{id}`, `POST /import` | authenticated (ownership checked) |
-| Ledger | `GET /api/v1/ledger/meta`, `GET /api/v1/ledger/stats` | authenticated |
-| Equipment | `GET /api/v1/equipment/dashboard` | authenticated |
-| Equipment | `GET /api/v1/equipment/devices`, `GET /options`, `GET /status-counts`, `GET /{id}` | authenticated |
-| Equipment | `POST/PUT/DELETE /api/v1/equipment/devices[/{id}]`, `POST /{id}/retire`, `POST /import` | `admin`, `manager` |
-| Equipment | `GET /api/v1/equipment/borrows`, `GET /mine`, `GET /overdue`, `POST /`, `POST /{id}/return`, `POST /{id}/cancel` | authenticated |
-| Equipment | `POST /api/v1/equipment/borrows/{id}/approve`, `POST /{id}/reject` | `admin`, `manager` |
-| Equipment | `GET/POST /api/v1/equipment/repairs` | authenticated |
-| Equipment | `POST /api/v1/equipment/repairs/{id}/resolve` | `admin`, `manager` |
-| Equipment | `DELETE /api/v1/equipment/repairs/{id}` | `admin` |
-| System | `GET /api/v1/system/users`, `POST`, `PUT /{id}`, `POST /{id}/reset-password`, `DELETE /{id}` | `admin` |
-| System | `GET /api/v1/system/dicts/{type}` | authenticated |
-| System | `POST /api/v1/system/dicts/{type}`, `PUT /{id}`, `DELETE /{id}` | `admin` |
-| System | `GET /api/v1/system/logs` | `admin`, `manager` (manager scoped to equipment module in service) |
-
-## 6. Verification Commands
+## 5. Verification Commands
 
 ```bash
-# Frontend strict check + MPA build
 cd frontend && npm run typecheck && npm run lint && npm run build
-
-# Backend integration tests (uses Maven Wrapper; requires JDK 17+)
-cd backend && ./mvnw -B test        # Windows: .\mvnw.cmd -B test
-
-# Single fat JAR preview build (embeds frontend/dist/* + H2 dev profile)
-cp -r frontend/dist/* backend/src/main/resources/static/
-cd backend && ./mvnw -B -Pdev -DskipTests package
-java -jar target/hdqn-platform.jar --spring.profiles.active=dev
-
-# Production Ubuntu 22.04 full-stack verification
-bash deploy/scripts/verify-ubuntu.sh
+cd backend && ./mvnw -B test            # Windows: .\mvnw.cmd -B test
+bash tools/build-all.sh                 # Windows: pwsh tools/build-all.ps1
+bash deploy/scripts/deploy-ubuntu.sh    # Interactive 4-prompt Ubuntu deploy wizard
 ```
-
-## 7. Known Pitfalls
-
-- **Windows JAR lock**: Stop any running `java -jar backend/target/hdqn-platform.jar` process before running `mvnw.cmd package`.
-- **Git executable bit**: Keep `backend/mvnw` mode `100755` (`git update-index --chmod=+x backend/mvnw`) when committing from Windows.
-- **Nginx `alias` vs `try_files`**: Never reintroduce `alias` inside `location /app/`; root is `/usr/share/nginx/html` so `try_files $uri $uri/ /app/index.html;` works directly.
-- **Portal HTML asset check**: After changing `frontend/src/portal/*` or `vite.config.ts`, inspect `frontend/dist/index.html` to confirm no `antd`/`react`/`echarts`/`xlsx` scripts leaked in.
-- **Future dynamic portal**: Add public read-only APIs under `/api/v1/public/**` (exclude in `WebConfig.addInterceptors`) and fetch from `src/portal/main.ts` (reusing `src/api/http.ts`) or a lightweight AntD-free React mount inside `src/portal/`.
