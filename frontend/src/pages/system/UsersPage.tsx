@@ -33,7 +33,7 @@ export default function UsersPage() {
     setLoading(true)
     systemApi
       .listUsers({ keyword: keyword || undefined, role: roleFilter === 'all' ? undefined : roleFilter })
-      .then((res) => setItems(res.items))
+      .then((res) => setItems(res))
       .catch((e) => message.error((e as Error).message))
       .finally(() => setLoading(false))
   }, [keyword, roleFilter])
@@ -53,9 +53,9 @@ export default function UsersPage() {
     setEditing(u)
     form.setFieldsValue({
       username: u.username,
-      display_name: u.display_name,
+      displayName: u.displayName,
       role: u.role,
-      department_id: u.department_id ?? undefined,
+      departmentId: u.departmentId ?? undefined,
       phone: u.phone ?? undefined,
       active: u.active,
     })
@@ -67,9 +67,9 @@ export default function UsersPage() {
     try {
       if (editing) {
         await systemApi.updateUser(editing.id, {
-          display_name: raw.display_name,
+          displayName: raw.displayName,
           role: raw.role as Role,
-          department_id: raw.department_id ?? null,
+          departmentId: raw.departmentId ?? null,
           phone: raw.phone || null,
           active: raw.active,
         })
@@ -77,10 +77,10 @@ export default function UsersPage() {
       } else {
         await systemApi.createUser({
           username: raw.username,
-          display_name: raw.display_name,
+          displayName: raw.displayName,
           password: raw.password,
           role: raw.role as Role,
-          department_id: raw.department_id ?? null,
+          departmentId: raw.departmentId ?? null,
           phone: raw.phone || null,
           active: raw.active,
         })
@@ -121,9 +121,9 @@ export default function UsersPage() {
 
   const columns: ColumnsType<User> = [
     { title: '用户名', dataIndex: 'username', width: 130, render: (v: string) => <strong>{v}</strong> },
-    { title: '姓名', dataIndex: 'display_name', width: 110 },
+    { title: '姓名', dataIndex: 'displayName', width: 110 },
     { title: '角色', dataIndex: 'role', width: 105, render: (r: Role) => <RoleTag role={r} /> },
-    { title: '部门', dataIndex: 'department_name', width: 120, render: (v) => v || '-' },
+    { title: '部门', dataIndex: 'departmentName', width: 120, render: (v) => v || '-' },
     { title: '手机号', dataIndex: 'phone', width: 130, render: (v) => v || '-' },
     {
       title: '状态',
@@ -204,7 +204,7 @@ export default function UsersPage() {
           <Form.Item name="username" label="用户名" rules={[{ required: !editing, message: '请填写用户名' }]}>
             <Input disabled={Boolean(editing)} placeholder="3~32 位字母/数字/下划线" />
           </Form.Item>
-          <Form.Item name="display_name" label="姓名" rules={[{ required: true, message: '请填写姓名' }]}>
+          <Form.Item name="displayName" label="姓名" rules={[{ required: true, message: '请填写姓名' }]}>
             <Input placeholder="真实姓名或昵称" />
           </Form.Item>
           {!editing && (
@@ -228,7 +228,7 @@ export default function UsersPage() {
               ]}
             />
           </Form.Item>
-          <Form.Item name="department_id" label="所属部门">
+          <Form.Item name="departmentId" label="所属部门">
             <Select
               allowClear
               placeholder="可选"

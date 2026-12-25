@@ -103,7 +103,7 @@ export default function DictsPage() {
             { title: '名称', dataIndex: 'name' },
             {
               title: '创建时间',
-              dataIndex: 'created_at',
+              dataIndex: 'createdAt',
               width: 180,
               render: (v: string) => (v ? v.slice(0, 19).replace('T', ' ') : '-'),
             },

@@ -52,7 +52,7 @@ export default function PlanPickerModal({ open, currentPlanId, onClose, onSelect
   const columns: ColumnsType<Plan> = [
     {
       title: '计划日期',
-      dataIndex: 'planned_date',
+      dataIndex: 'plannedDate',
       width: 112,
       render: (value: string) => (
         <span>
@@ -64,7 +64,7 @@ export default function PlanPickerModal({ open, currentPlanId, onClose, onSelect
     { title: '文章标题', dataIndex: 'title', ellipsis: true },
     {
       title: '计划排版人',
-      dataIndex: 'planned_typesetter',
+      dataIndex: 'plannedTypesetter',
       width: 110,
       render: (value: string | null) => value || <Text className="cell-muted">—</Text>,
     },
@@ -79,7 +79,7 @@ export default function PlanPickerModal({ open, currentPlanId, onClose, onSelect
       key: 'action',
       width: 110,
       render: (_, row) => {
-        const busy = Boolean(row.article_id) && row.id !== currentPlanId
+        const busy = Boolean(row.articleId) && row.id !== currentPlanId
         return (
           <Space size={6}>
             {row.id === currentPlanId && <Text type="secondary" style={{ fontSize: 12 }}>当前</Text>}

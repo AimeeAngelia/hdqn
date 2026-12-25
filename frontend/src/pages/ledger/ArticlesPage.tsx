@@ -36,7 +36,7 @@ const importColumns: ColumnsType<ParsedArticleRow> = [
   { title: '文案', dataIndex: 'copywriter', width: 80, render: (value: string) => value || '—' },
   { title: '图片', dataIndex: 'photographer', width: 80, render: (value: string) => value || '—' },
   { title: '来源', dataIndex: 'source', width: 110, render: (value: string) => value || '—' },
-  { title: '发表日期', dataIndex: 'publish_date', width: 105, render: (value: string) => value || '—' },
+  { title: '发表日期', dataIndex: 'publishDate', width: 105, render: (value: string) => value || '—' },
   { title: '链接', dataIndex: 'url', width: 60, render: (value: string) => (value ? '已填' : '—') },
 ]
 
@@ -216,13 +216,13 @@ export default function Articles() {
     },
     {
       title: '发表日期',
-      dataIndex: 'publish_date',
+      dataIndex: 'publishDate',
       width: 112,
       render: (value: string | null) => value || <Text className="cell-muted">—</Text>,
     },
     {
       title: '录入人',
-      dataIndex: 'owner_id',
+      dataIndex: 'ownerId',
       width: 110,
       render: (_, row) => <OwnerTag row={row} currentUserId={user.id} />,
     },
@@ -280,7 +280,7 @@ export default function Articles() {
           <h1 className="page-title">推文产出与排版跟踪</h1>
           <div className="page-sub">
             本月已发表 <b className="text-green">{summary?.published ?? 0}</b> 篇 · 已排版待发表{' '}
-            <b className="text-amber">{summary?.laid_out ?? 0}</b> 篇 · 未排版 <b>{summary?.draft ?? 0}</b> 篇
+            <b className="text-amber">{summary?.laidOut ?? 0}</b> 篇 · 未排版 <b>{summary?.draft ?? 0}</b> 篇
           </div>
         </div>
         <Space wrap>

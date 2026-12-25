@@ -33,7 +33,7 @@ export default function RepairsPage() {
         keyword: keyword || undefined,
         mine,
         page,
-        page_size: pageSize,
+        pageSize,
       })
       .then((res) => {
         setItems(res.items)
@@ -49,7 +49,7 @@ export default function RepairsPage() {
 
   const openCreate = () => {
     equipmentApi
-      .deviceOptions({ exclude_status: 'retired', only_available: false })
+      .deviceOptions({ excludeStatus: 'retired', onlyAvailable: false })
       .then(setDeviceOpts)
       .catch(() => {})
     form.resetFields()
@@ -59,7 +59,7 @@ export default function RepairsPage() {
   const submitCreate = async () => {
     const raw = await form.validateFields()
     try {
-      await equipmentApi.createRepair({ device_id: raw.device_id, description: raw.description })
+      await equipmentApi.createRepair({ deviceId: raw.deviceId, description: raw.description })
       message.success('报修工单已提交')
       setCreateOpen(false)
       load()
@@ -96,18 +96,18 @@ export default function RepairsPage() {
       title: '设备',
       render: (_, r) => (
         <div>
-          <strong>{r.device_name}</strong>
-          <div style={{ fontSize: 12, color: '#94a3b8' }}>{r.device_code}</div>
+          <strong>{r.deviceName}</strong>
+          <div style={{ fontSize: 12, color: '#94a3b8' }}>{r.deviceCode}</div>
         </div>
       ),
     },
-    { title: '报修人', dataIndex: 'reporter_name', width: 95 },
+    { title: '报修人', dataIndex: 'reporterName', width: 95 },
     { title: '故障描述', dataIndex: 'description', ellipsis: true },
     { title: '状态', dataIndex: 'status', width: 95, render: (v) => <RepairStatusTag status={v} /> },
     { title: '处理结果', dataIndex: 'result', ellipsis: true, render: (v) => v || '-' },
     {
       title: '报修时间',
-      dataIndex: 'created_at',
+      dataIndex: 'createdAt',
       width: 155,
       render: (v: string) => (v ? v.slice(0, 16).replace('T', ' ') : '-'),
     },
@@ -211,7 +211,7 @@ export default function RepairsPage() {
 
       <Modal open={createOpen} title="提交设备报修" onCancel={() => setCreateOpen(false)} onOk={submitCreate} destroyOnClose>
         <Form form={form} layout="vertical" style={{ marginTop: 12 }}>
-          <Form.Item name="device_id" label="故障设备" rules={[{ required: true, message: '请选择设备' }]}>
+          <Form.Item name="deviceId" label="故障设备" rules={[{ required: true, message: '请选择设备' }]}>
             <Select
               showSearch
               optionFilterProp="label"
@@ -239,7 +239,7 @@ export default function RepairsPage() {
         destroyOnClose
       >
         <p>
-          设备：<strong>{resolveTarget?.device_code} {resolveTarget?.device_name}</strong>
+          设备：<strong>{resolveTarget?.deviceCode} {resolveTarget?.deviceName}</strong>
         </p>
         <Input.TextArea
           rows={3}

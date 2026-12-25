@@ -27,6 +27,6 @@ sleep 5
 echo "==> 4/4 接口与路由冒烟验收"
 # shellcheck disable=SC1091
 source .env
-bash "$ROOT/deploy/scripts/api-smoke.sh" "http://127.0.0.1:${HTTP_PORT:-80}" "admin" "${APP_PASSWORD:-QmAdmin2026}"
+bash "$ROOT/deploy/scripts/api-smoke.sh" "http://127.0.0.1:${HTTP_PORT:-80}" "admin" "${APP_PASSWORD:-HdqnAdmin2026}"
 
 echo "✅ Ubuntu 22.04 全栈验证通过！"

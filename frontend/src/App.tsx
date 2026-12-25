@@ -166,10 +166,10 @@ function Shell() {
             }}
           >
             <button type="button" className={`user-chip${collapsed ? ' collapsed' : ''}`}>
-              <span className="user-avatar">{(user.display_name || user.username).slice(0, 1)}</span>
+              <span className="user-avatar">{(user.displayName || user.username).slice(0, 1)}</span>
               {!collapsed && (
                 <span className="user-meta">
-                  <span className="user-name">{user.display_name || user.username}</span>
+                  <span className="user-name">{user.displayName || user.username}</span>
                   <span className="user-role">
                     {isAdmin ? '管理员' : isManager ? '设备库管' : '普通用户'}
                   </span>
@@ -217,7 +217,7 @@ export default function App() {
   const check = useCallback(() => {
     authApi
       .me()
-      .then((res) => setUser(res.user))
+      .then((res) => setUser(res))
       .catch(() => setUser(null))
       .finally(() => setChecking(false))
   }, [])

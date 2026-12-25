@@ -6,25 +6,32 @@ export interface ApiResponse<T> {
   data: T
 }
 
+export interface PageResponse<T> {
+  items: T[]
+  total: number
+  page: number
+  pageSize: number
+}
+
 export interface User {
   id: number
   username: string
-  display_name: string
+  displayName: string
   role: Role
-  department_id: number | null
-  department_name?: string | null
+  departmentId: number | null
+  departmentName?: string | null
   phone: string | null
   active: boolean
-  created_at: string
-  updated_at?: string
+  createdAt: string
+  updatedAt?: string
 }
 
 export interface UserInput {
   username?: string
-  display_name: string
+  displayName: string
   password?: string
   role: Role
-  department_id?: number | null
+  departmentId?: number | null
   phone?: string | null
   active?: boolean
 }
@@ -34,42 +41,39 @@ export type DictType = 'departments' | 'categories' | 'locations'
 export interface DictItem {
   id: number
   name: string
-  created_at: string
+  createdAt: string
 }
 
 export interface AuditLog {
   id: number
   module: 'auth' | 'ledger' | 'equipment' | 'system' | string
-  user_id: number | null
+  userId: number | null
   username: string
-  display_name: string | null
+  displayName: string | null
   role: Role | null
   action: string
   entity: string | null
-  entity_id: number | null
+  entityId: number | null
   summary: string
   detail: Record<string, unknown> | string | null
   ip: string | null
-  created_at: string
+  createdAt: string
 }
 
 export interface LogQuery {
   module?: string
-  user?: string
+  userFilter?: string
   action?: string
   entity?: string
+  entityId?: number
   from?: string
   to?: string
   keyword?: string
   page?: number
-  page_size?: number
+  pageSize?: number
 }
 
-export interface LogResult {
-  items: AuditLog[]
-  total: number
-  page: number
-  page_size: number
+export interface LogResult extends PageResponse<AuditLog> {
   users: string[]
 }
 
@@ -81,7 +85,7 @@ export interface ImportResult {
 }
 
 export interface Owned {
-  owner_id: number | null
-  owner_name: string | null
-  owner_username: string | null
+  ownerId: number | null
+  ownerName: string | null
+  ownerUsername: string | null
 }

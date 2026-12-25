@@ -26,7 +26,7 @@ const ARTICLE_ALIASES: Record<string, string[]> = {
   copywriter: ['文案', '文案撰写', '文案撰写人', '文案人员', '撰稿', '撰稿人', '文字'],
   photographer: ['图片', '摄影', '图片作者', '摄影作者', '图片拍摄', '拍摄', '摄影人员'],
   source: ['来源', '稿件来源', '来源单位', '供稿单位', '稿件来源单位', '供稿部门'],
-  publish_date: ['发表日期', '发布日期', '发布时间', '日期'],
+  publishDate: ['发表日期', '发布日期', '发布时间', '日期'],
   url: ['文章链接', '链接', '网址', '推文链接', '文章地址'],
   remark: ['备注', '说明', '备注信息'],
 }
@@ -38,7 +38,7 @@ const STATUS_INPUT_MAP: Record<string, ArticleStatus> = {
   已排版未发表: 'laid_out',
   已排版: 'laid_out',
   待发表: 'laid_out',
-  laid_out: 'laid_out',
+  laidOut: 'laid_out',
   已发表: 'published',
   published: 'published',
 }
@@ -53,19 +53,19 @@ export interface ParsedArticleRow {
   copywriter: string
   photographer: string
   source: string
-  publish_date: string
+  publishDate: string
   url: string
   remark: string
   errors: string[]
 }
 
 const EVENT_ALIASES: Record<string, string[]> = {
-  event_date: ['活动时间', '活动日期', '日期', '发布时间', '活动时', '发布日期', '活动日'],
+  eventDate: ['活动时间', '活动日期', '日期', '发布时间', '活动时', '发布日期', '活动日'],
   name: ['活动名称', '名称', '活动', '活动标题', '活动主题', '内容标题'],
   location: ['活动地点', '地点', '场地', '活动地址'],
   chief: ['总负责人', '负责人', '总负责', '项目负责人', '活动负责人'],
-  host_camera: ['主机位', '主播位', '主播', '主持位', '主持人'],
-  side_camera: ['侧机位', '副机位', '副摄', '二号机位', '二机位'],
+  hostCamera: ['主机位', '主播位', '主播', '主持位', '主持人'],
+  sideCamera: ['侧机位', '副机位', '副摄', '二号机位', '二机位'],
   copywriter: ['推文内容人员', '内容人员', '推文撰稿', '撰稿人', '内容策划'],
   typesetter: ['推文排版人员', '推文排版', '排版人员', '排版', '推文编辑'],
   editor: ['剪辑人员', '剪辑', '编辑', '视频剪辑', '剪辑师'],
@@ -74,18 +74,18 @@ const EVENT_ALIASES: Record<string, string[]> = {
 }
 
 const ALIASES: Record<string, string[]> = {
-  planned_date: ['计划发布日期', '发布日期', '计划日期', '日期', '发布时间', '计划时间', '发布计划日期', '发稿日期'],
+  plannedDate: ['计划发布日期', '发布日期', '计划日期', '日期', '发布时间', '计划时间', '发布计划日期', '发稿日期'],
   title: ['文章标题', '标题', '题目', '推文标题', '内容标题'],
-  planned_typesetter: ['计划排版人', '排版人', '署名排版人', '负责排版人'],
+  plannedTypesetter: ['计划排版人', '排版人', '署名排版人', '负责排版人'],
   category: ['栏目', '类型', '栏目标签', '分类'],
   remark: ['备注', '说明', '备注信息'],
 }
 
 export interface ParsedPlanRow {
   rowNumber: number
-  planned_date: string
+  plannedDate: string
   title: string
-  planned_typesetter: string
+  plannedTypesetter: string
   category: string
   remark: string
   errors: string[]
@@ -93,12 +93,12 @@ export interface ParsedPlanRow {
 
 export interface ParsedEventRow {
   rowNumber: number
-  event_date: string
+  eventDate: string
   name: string
   location: string
   chief: string
-  host_camera: string
-  side_camera: string
+  hostCamera: string
+  sideCamera: string
   copywriter: string
   typesetter: string
   editor: string
@@ -178,7 +178,7 @@ export async function parsePlanFile(file: File): Promise<ParsedPlanRow[]> {
 
   for (let i = 0; i < Math.min(matrix.length, 8); i += 1) {
     const candidate = buildMapping(matrix[i] ?? [])
-    if (candidate.planned_date !== undefined && candidate.title !== undefined) {
+    if (candidate.plannedDate !== undefined && candidate.title !== undefined) {
       headerIndex = i
       mapping = candidate
       break
@@ -201,7 +201,7 @@ export async function parsePlanFile(file: File): Promise<ParsedPlanRow[]> {
     const isEmpty = raw.every((cell) => cell === null || String(cell).trim() === '')
     if (isEmpty) continue
 
-    const date = parseCellDate(XLSX, get(raw, 'planned_date'))
+    const date = parseCellDate(XLSX, get(raw, 'plannedDate'))
     const title = String(get(raw, 'title') ?? '').trim()
     const errors: string[] = []
 
@@ -210,9 +210,9 @@ export async function parsePlanFile(file: File): Promise<ParsedPlanRow[]> {
 
     rows.push({
       rowNumber: i + 1,
-      planned_date: date || '',
+      plannedDate: date || '',
       title,
-      planned_typesetter: String(get(raw, 'planned_typesetter') ?? '').trim(),
+      plannedTypesetter: String(get(raw, 'plannedTypesetter') ?? '').trim(),
       category: String(get(raw, 'category') ?? '').trim(),
       remark: String(get(raw, 'remark') ?? '').trim(),
       errors,
@@ -241,7 +241,7 @@ export async function parseEventFile(file: File): Promise<ParsedEventRow[]> {
 
   for (let i = 0; i < Math.min(matrix.length, 8); i += 1) {
     const candidate = buildMapping(matrix[i] ?? [], EVENT_ALIASES)
-    if (candidate.event_date !== undefined && candidate.name !== undefined) {
+    if (candidate.eventDate !== undefined && candidate.name !== undefined) {
       headerIndex = i
       mapping = candidate
       break
@@ -264,7 +264,7 @@ export async function parseEventFile(file: File): Promise<ParsedEventRow[]> {
     const isEmpty = raw.every((cell) => cell === null || String(cell).trim() === '')
     if (isEmpty) continue
 
-    const date = parseCellDate(XLSX, get(raw, 'event_date'))
+    const date = parseCellDate(XLSX, get(raw, 'eventDate'))
     const name = String(get(raw, 'name') ?? '').trim()
     const errors: string[] = []
 
@@ -273,12 +273,12 @@ export async function parseEventFile(file: File): Promise<ParsedEventRow[]> {
 
     rows.push({
       rowNumber: i + 1,
-      event_date: date || '',
+      eventDate: date || '',
       name,
       location: String(get(raw, 'location') ?? '').trim(),
       chief: String(get(raw, 'chief') ?? '').trim(),
-      host_camera: String(get(raw, 'host_camera') ?? '').trim(),
-      side_camera: String(get(raw, 'side_camera') ?? '').trim(),
+      hostCamera: String(get(raw, 'hostCamera') ?? '').trim(),
+      sideCamera: String(get(raw, 'sideCamera') ?? '').trim(),
       copywriter: String(get(raw, 'copywriter') ?? '').trim(),
       typesetter: String(get(raw, 'typesetter') ?? '').trim(),
       editor: String(get(raw, 'editor') ?? '').trim(),
@@ -337,7 +337,7 @@ export async function parseArticleFile(file: File): Promise<ParsedArticleRow[]> 
     const rawStatus = String(get(raw, 'status') ?? '').trim()
     const parsedStatus = rawStatus ? STATUS_INPUT_MAP[rawStatus] ?? STATUS_INPUT_MAP[rawStatus.toLowerCase()] : 'draft'
     const status: ArticleStatus = parsedStatus || 'draft'
-    const publishDate = parseCellDate(XLSX, get(raw, 'publish_date'))
+    const publishDate = parseCellDate(XLSX, get(raw, 'publishDate'))
     const url = String(get(raw, 'url') ?? '').trim()
     const errors: string[] = []
 
@@ -359,7 +359,7 @@ export async function parseArticleFile(file: File): Promise<ParsedArticleRow[]> 
       copywriter: String(get(raw, 'copywriter') ?? '').trim(),
       photographer: String(get(raw, 'photographer') ?? '').trim(),
       source: String(get(raw, 'source') ?? '').trim(),
-      publish_date: status === 'published' ? publishDate || '' : '',
+      publishDate: status === 'published' ? publishDate || '' : '',
       url,
       remark: String(get(raw, 'remark') ?? '').trim(),
       errors,
@@ -464,10 +464,10 @@ export async function exportArticles(rows: Article[], filename: string) {
     文案: displayPeople(row.copywriter),
     图片: displayPeople(row.photographer),
     来源: row.source || '',
-    发表日期: row.publish_date || '',
+    发表日期: row.publishDate || '',
     文章链接: row.url || '',
     备注: row.remark || '',
-    录入人: row.owner_name || row.owner_username || '',
+    录入人: row.ownerName || row.ownerUsername || '',
   }))
   await writeWorkbook(
     `${filename}.xlsx`,
@@ -480,15 +480,15 @@ export async function exportArticles(rows: Article[], filename: string) {
 
 export async function exportPlans(rows: Plan[], filename: string) {
   const data = rows.map((row) => ({
-    计划发布日期: row.planned_date,
+    计划发布日期: row.plannedDate,
     标题: row.title,
-    计划排版人: row.planned_typesetter || '',
+    计划排版人: row.plannedTypesetter || '',
     状态: row.state === 'done' ? '已完成' : row.state === 'overdue' ? '逾期' : '待完成',
-    实际发表日: row.article_publish_date || '',
-    实际排版人: row.article_typesetter || '',
-    文章链接: row.article_url || '',
+    实际发表日: row.articlePublishDate || '',
+    实际排版人: row.articleTypesetter || '',
+    文章链接: row.articleUrl || '',
     备注: row.remark || '',
-    录入人: row.owner_name || row.owner_username || '',
+    录入人: row.ownerName || row.ownerUsername || '',
   }))
   await writeWorkbook(
     `${filename}.xlsx`,
@@ -501,18 +501,18 @@ export async function exportPlans(rows: Plan[], filename: string) {
 
 export async function exportEvents(rows: Event[], filename: string) {
   const data = rows.map((row) => ({
-    活动时间: row.event_date,
+    活动时间: row.eventDate,
     活动名称: row.name,
     活动地点: row.location || '',
     总负责人: row.chief || '',
-    主机位: row.host_camera || '',
-    侧机位: row.side_camera || '',
+    主机位: row.hostCamera || '',
+    侧机位: row.sideCamera || '',
     推文内容人员: row.copywriter || '',
     推文排版人员: row.typesetter || '',
     剪辑人员: row.editor || '',
     值班信息: row.duty || '',
     备注: row.remark || '',
-    录入人: row.owner_name || row.owner_username || '',
+    录入人: row.ownerName || row.ownerUsername || '',
   }))
   await writeWorkbook(
     `${filename}.xlsx`,

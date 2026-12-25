@@ -10,9 +10,9 @@ export default function LoginPage({ onSuccess }: { onSuccess: (user: User) => vo
   const handleFinish = async (values: { username: string; password: string }) => {
     setLoading(true)
     try {
-      const result = await authApi.login(values.username, values.password)
-      message.success(`欢迎回来，${result.user.display_name || result.user.username}`)
-      onSuccess(result.user)
+      const loggedIn = await authApi.login(values.username, values.password)
+      message.success(`欢迎回来，${loggedIn.displayName || loggedIn.username}`)
+      onSuccess(loggedIn)
     } catch (error) {
       message.error((error as Error).message || '登录失败')
     } finally {

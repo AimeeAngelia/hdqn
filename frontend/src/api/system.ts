@@ -3,7 +3,7 @@ import type { DictItem, DictType, LogQuery, LogResult, User, UserInput } from '.
 
 export const systemApi = {
   listUsers: (params: { keyword?: string; role?: string } = {}) =>
-    request<{ items: User[] }>(`/system/users?${qs(params as Record<string, unknown>)}`),
+    request<User[]>(`/system/users?${qs(params as Record<string, unknown>)}`),
   createUser: (input: UserInput) => request<User>('/system/users', { method: 'POST', body: input }),
   updateUser: (id: number, input: UserInput) => request<User>(`/system/users/${id}`, { method: 'PUT', body: input }),
   resetPassword: (id: number, password: string) =>

@@ -13,13 +13,13 @@ export interface Article extends Owned {
   copywriter: string | null
   photographer: string | null
   source: string | null
-  publish_date: string | null
-  plan_id: number | null
-  plan_title?: string | null
-  plan_date?: string | null
+  publishDate: string | null
+  planId: number | null
+  planTitle?: string | null
+  planDate?: string | null
   remark: string | null
-  created_at: string
-  updated_at: string
+  createdAt: string
+  updatedAt: string
 }
 
 export interface ArticleInput {
@@ -31,35 +31,34 @@ export interface ArticleInput {
   copywriter?: string | null
   photographer?: string | null
   source?: string | null
-  publish_date?: string | null
+  publishDate?: string | null
   remark?: string | null
-  plan_id?: number | null
+  planId?: number | null
   force?: boolean
 }
 
 export interface Plan extends Owned {
   id: number
-  planned_date: string
+  plannedDate: string
   title: string
-  planned_typesetter: string | null
+  plannedTypesetter: string | null
   category: string | null
   remark: string | null
-  article_id: number | null
-  source: 'manual' | 'import'
-  created_at: string
-  updated_at: string
+  articleId: number | null
+  createdAt: string
+  updatedAt: string
   state: PlanState
-  article_status: ArticleStatus | null
-  article_url: string | null
-  article_publisher: string | null
-  article_typesetter: string | null
-  article_publish_date: string | null
+  articleStatus: ArticleStatus | null
+  articleUrl: string | null
+  articlePublisher: string | null
+  articleTypesetter: string | null
+  articlePublishDate: string | null
 }
 
 export interface PlanInput {
-  planned_date: string
+  plannedDate: string
   title: string
-  planned_typesetter?: string | null
+  plannedTypesetter?: string | null
   category?: string | null
   remark?: string | null
 }
@@ -67,33 +66,33 @@ export interface PlanInput {
 export interface LinkedPlan {
   id: number
   title: string
-  planned_date: string
+  plannedDate: string
 }
 
 export interface EventItem extends Owned {
   id: number
   name: string
-  event_date: string
+  eventDate: string
   location: string | null
   chief: string | null
-  host_camera: string | null
-  side_camera: string | null
+  hostCamera: string | null
+  sideCamera: string | null
   copywriter: string | null
   typesetter: string | null
   editor: string | null
   duty: string | null
   remark: string | null
-  created_at: string
-  updated_at: string
+  createdAt: string
+  updatedAt: string
 }
 
 export interface EventInput {
   name: string
-  event_date: string
+  eventDate: string
   location?: string | null
   chief?: string | null
-  host_camera?: string | null
-  side_camera?: string | null
+  hostCamera?: string | null
+  sideCamera?: string | null
   copywriter?: string | null
   typesetter?: string | null
   editor?: string | null
@@ -103,7 +102,7 @@ export interface EventInput {
 
 export interface ArticleSummary {
   published: number
-  laid_out: number
+  laidOut: number
   draft: number
 }
 
@@ -117,25 +116,37 @@ export interface PlanSummary {
 export interface LedgerStats {
   month: string
   today: string
-  published_count: number
-  total_published: number
-  waiting: (Pick<Article, 'id' | 'title' | 'typesetter' | 'publisher' | 'updated_at'> & {
-    owner_name: string | null
-  })[]
-  waiting_count: number
-  draft_count: number
-  plan_total: number
-  plan_done: number
-  plan_pending: number
-  plan_overdue: number
-  by_person: { name: string; count: number }[]
-  recent: Pick<Article, 'id' | 'title' | 'typesetter' | 'publisher' | 'publish_date' | 'url'>[]
+  publishedCount: number
+  totalPublished: number
+  waiting: {
+    id: number
+    title: string
+    typesetter: string | null
+    publisher: string | null
+    ownerName: string | null
+    updatedAt: string
+  }[]
+  waitingCount: number
+  draftCount: number
+  planTotal: number
+  planDone: number
+  planPending: number
+  planOverdue: number
+  byPerson: { name: string; count: number }[]
+  recent: {
+    id: number
+    title: string
+    typesetter: string | null
+    publisher: string | null
+    publishDate: string | null
+    url: string | null
+  }[]
   upcoming: Plan[]
   trend: { month: string; count: number }[]
-  mine_published: number
-  mine_waiting: number
-  mine_plan_total: number
-  mine_plan_done: number
+  minePublished: number
+  mineWaiting: number
+  minePlanTotal: number
+  minePlanDone: number
 }
 
 export interface LedgerMeta {

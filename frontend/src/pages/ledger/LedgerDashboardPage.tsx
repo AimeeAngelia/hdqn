@@ -63,10 +63,10 @@ export default function Dashboard() {
     void load()
   }, [load])
 
-  const rate = stats && stats.plan_total > 0 ? Math.round((stats.plan_done / stats.plan_total) * 100) : 0
-  const mineRate = stats && stats.mine_plan_total > 0 ? Math.round((stats.mine_plan_done / stats.mine_plan_total) * 100) : 0
+  const rate = stats && stats.planTotal > 0 ? Math.round((stats.planDone / stats.planTotal) * 100) : 0
+  const mineRate = stats && stats.minePlanTotal > 0 ? Math.round((stats.minePlanDone / stats.minePlanTotal) * 100) : 0
   const maxTrend = Math.max(1, ...(stats?.trend.map((item) => item.count) ?? [0]))
-  const maxPerson = Math.max(1, ...(stats?.by_person.map((item) => item.count) ?? [0]))
+  const maxPerson = Math.max(1, ...(stats?.byPerson.map((item) => item.count) ?? [0]))
 
   return (
     <div className="page">
@@ -76,7 +76,7 @@ export default function Dashboard() {
             <span className="dot" />
             {isAdmin ? '管理端概览' : '我的工作台'}
           </div>
-          <h1 className="page-title">你好，{user.display_name || user.username}</h1>
+          <h1 className="page-title">你好，{user.displayName || user.username}</h1>
           <div className="page-sub">{month.format('YYYY 年 M 月')} 的推文产出与计划执行情况</div>
         </div>
         <Space>
@@ -91,9 +91,9 @@ export default function Dashboard() {
         <Col xs={12} lg={6}>
           <StatCard
             label="本月已发表"
-            value={stats?.published_count ?? 0}
+            value={stats?.publishedCount ?? 0}
             unit="篇"
-            hint={`累计 ${stats?.total_published ?? 0} 篇`}
+            hint={`累计 ${stats?.totalPublished ?? 0} 篇`}
             tone="green"
             icon={<FileDoneOutlined />}
           />
@@ -101,9 +101,9 @@ export default function Dashboard() {
         <Col xs={12} lg={6}>
           <StatCard
             label="待发表"
-            value={stats?.waiting_count ?? 0}
+            value={stats?.waitingCount ?? 0}
             unit="篇"
-            hint={`未排版 ${stats?.draft_count ?? 0} 篇`}
+            hint={`未排版 ${stats?.draftCount ?? 0} 篇`}
             tone="amber"
             icon={<ClockCircleOutlined />}
           />
@@ -113,7 +113,7 @@ export default function Dashboard() {
             label="计划完成率"
             value={rate}
             unit="%"
-            hint={`已完成 ${stats?.plan_done ?? 0} / ${stats?.plan_total ?? 0} 条`}
+            hint={`已完成 ${stats?.planDone ?? 0} / ${stats?.planTotal ?? 0} 条`}
             tone="blue"
             icon={<RiseOutlined />}
           />
@@ -121,9 +121,9 @@ export default function Dashboard() {
         <Col xs={12} lg={6}>
           <StatCard
             label="逾期计划"
-            value={stats?.plan_overdue ?? 0}
+            value={stats?.planOverdue ?? 0}
             unit="条"
-            hint={`待完成 ${stats?.plan_pending ?? 0} 条`}
+            hint={`待完成 ${stats?.planPending ?? 0} 条`}
             tone="red"
             icon={<WarningOutlined />}
           />
@@ -138,17 +138,17 @@ export default function Dashboard() {
           </div>
           <div className="mine-grid">
             <div className="mine-item">
-              <div className="mine-value text-green">{stats?.mine_published ?? 0}</div>
+              <div className="mine-value text-green">{stats?.minePublished ?? 0}</div>
               <div className="mine-label">本月发表</div>
             </div>
             <div className="mine-item">
-              <div className="mine-value text-amber">{stats?.mine_waiting ?? 0}</div>
+              <div className="mine-value text-amber">{stats?.mineWaiting ?? 0}</div>
               <div className="mine-label">待发表</div>
             </div>
             <div className="mine-item">
               <div className="mine-value text-blue">
-                {stats?.mine_plan_done ?? 0}
-                <span className="mine-sub">/ {stats?.mine_plan_total ?? 0}</span>
+                {stats?.minePlanDone ?? 0}
+                <span className="mine-sub">/ {stats?.minePlanTotal ?? 0}</span>
               </div>
               <div className="mine-label">我的计划完成</div>
             </div>
@@ -172,7 +172,7 @@ export default function Dashboard() {
               <div className="section-head">
                 <h2 className="section-title">待跟进 · 已排版未发表</h2>
                 <Tag color="orange" bordered={false}>
-                  {stats?.waiting_count ?? 0} 篇
+                  {stats?.waitingCount ?? 0} 篇
                 </Tag>
               </div>
               {stats?.waiting.length ? (
@@ -182,8 +182,8 @@ export default function Dashboard() {
                       <div className="list-main">
                         <div className="list-title">{item.title}</div>
                         <div className="list-meta">
-                          更新于 {dayjs(item.updated_at).format('MM-DD HH:mm')}
-                          {item.owner_name ? ` · 录入 ${item.owner_name}` : ''}
+                          更新于 {dayjs(item.updatedAt).format('MM-DD HH:mm')}
+                          {item.ownerName ? ` · 录入 ${item.ownerName}` : ''}
                         </div>
                       </div>
                       <Tooltip title="署名排版人">
@@ -211,9 +211,9 @@ export default function Dashboard() {
                       <div className="list-main">
                         <div className="list-title">{plan.title}</div>
                         <div className="list-meta">
-                          {dayjs(plan.planned_date).format('MM月DD日 ddd')}
-                          {plan.planned_typesetter ? ` · ${plan.planned_typesetter}` : ''}
-                          {plan.owner_name ? ` · 录入 ${plan.owner_name}` : ''}
+                          {dayjs(plan.plannedDate).format('MM月DD日 ddd')}
+                          {plan.plannedTypesetter ? ` · ${plan.plannedTypesetter}` : ''}
+                          {plan.ownerName ? ` · 录入 ${plan.ownerName}` : ''}
                         </div>
                       </div>
                       <Tag bordered={false} color={plan.state === 'overdue' ? 'red' : 'blue'}>
@@ -236,9 +236,9 @@ export default function Dashboard() {
                 <h2 className="section-title">排版人工作量</h2>
                 <span className="section-note">{month.format('M 月')}</span>
               </div>
-              {stats?.by_person.length ? (
+              {stats?.byPerson.length ? (
                 <div>
-                  {stats.by_person.map((person) => (
+                  {stats.byPerson.map((person) => (
                     <div key={person.name} className="person-row">
                       <div className="person-name">{person.name}</div>
                       <div className="person-bar">

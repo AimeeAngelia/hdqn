@@ -6,9 +6,9 @@ import { invalidateLedgerMeta as invalidateMeta } from '../../hooks/useLedgerMet
 import type { Plan } from '../../types/ledger'
 
 interface FormValues {
-  planned_date: Dayjs
+  plannedDate: Dayjs
   title: string
-  planned_typesetter?: string
+  plannedTypesetter?: string
   category?: string
   remark?: string
 }
@@ -32,15 +32,15 @@ export default function PlanDrawer({ open, plan, defaultDate, people, categories
     if (!open) return
     if (plan) {
       form.setFieldsValue({
-        planned_date: dayjs(plan.planned_date),
+        plannedDate: dayjs(plan.plannedDate),
         title: plan.title,
-        planned_typesetter: plan.planned_typesetter ?? undefined,
+        plannedTypesetter: plan.plannedTypesetter ?? undefined,
         category: plan.category ?? undefined,
         remark: plan.remark ?? undefined,
       })
     } else {
       form.resetFields()
-      form.setFieldsValue({ planned_date: defaultDate ?? dayjs() })
+      form.setFieldsValue({ plannedDate: defaultDate ?? dayjs() })
     }
   }, [open, plan, defaultDate, form])
 
@@ -55,9 +55,9 @@ export default function PlanDrawer({ open, plan, defaultDate, people, categories
     setSaving(true)
     try {
       const payload = {
-        planned_date: values.planned_date.format('YYYY-MM-DD'),
+        plannedDate: values.plannedDate.format('YYYY-MM-DD'),
         title: values.title,
-        planned_typesetter: values.planned_typesetter || null,
+        plannedTypesetter: values.plannedTypesetter || null,
         category: values.category || null,
         remark: values.remark || null,
       }
@@ -96,7 +96,7 @@ export default function PlanDrawer({ open, plan, defaultDate, people, categories
     >
       <Form form={form} layout="vertical" requiredMark="optional">
         <Form.Item
-          name="planned_date"
+          name="plannedDate"
           label="计划发布日期"
           rules={[{ required: true, message: '请选择计划发布日期' }]}
         >
@@ -111,7 +111,7 @@ export default function PlanDrawer({ open, plan, defaultDate, people, categories
           <Input placeholder="计划发布哪一篇文章" maxLength={200} showCount />
         </Form.Item>
 
-        <Form.Item name="planned_typesetter" label="计划排版人">
+        <Form.Item name="plannedTypesetter" label="计划排版人">
           <AutoComplete
             options={people.map((name) => ({ value: name }))}
             allowClear

@@ -12,15 +12,14 @@
   </parent>
 
   <groupId>cn.edu.henu</groupId>
-  <artifactId>henu-youth-platform</artifactId>
+  <artifactId>hdqn-platform</artifactId>
   <version>2.0.0</version>
-  <name>henu-youth-platform</name>
-  <description>河南大学青年融媒体中心综合管理平台（工作台账 + 设备管家统一后端）</description>
+  <name>hdqn-platform</name>
+  <description>河南大学青年融媒体中心综合管理平台（HDQN Platform）</description>
 
   <properties>
     <java.version>17</java.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <bouncycastle.version>1.78.1</bouncycastle.version>
   </properties>
 
   <dependencies>
@@ -52,15 +51,10 @@
       <scope>runtime</scope>
     </dependency>
 
-    <!-- Password hashing: BCrypt for new/upgraded users, SCrypt (BouncyCastle) for legacy Node hashes -->
+    <!-- Password hashing: BCrypt -->
     <dependency>
       <groupId>org.springframework.security</groupId>
       <artifactId>spring-security-crypto</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.bouncycastle</groupId>
-      <artifactId>bcprov-jdk18on</artifactId>
-      <version>${bouncycastle.version}</version>
     </dependency>
 
     <!-- Test -->
@@ -77,7 +71,7 @@
   </dependencies>
 
   <build>
-    <finalName>henu-youth-platform</finalName>
+    <finalName>hdqn-platform</finalName>
     <plugins>
       <plugin>
         <groupId>org.springframework.boot</groupId>

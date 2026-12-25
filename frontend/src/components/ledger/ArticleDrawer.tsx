@@ -17,7 +17,7 @@ interface FormValues {
   copywriter?: string[]
   photographer?: string[]
   source?: string
-  publish_date?: Dayjs
+  publishDate?: Dayjs
   url?: string
   remark?: string
 }
@@ -51,12 +51,12 @@ export default function ArticleDrawer({ open, article, people, sources = [], onC
         copywriter: toPeopleList(article.copywriter),
         photographer: toPeopleList(article.photographer),
         source: article.source ?? undefined,
-        publish_date: article.publish_date ? dayjs(article.publish_date) : undefined,
+        publishDate: article.publishDate ? dayjs(article.publishDate) : undefined,
         url: article.url ?? undefined,
         remark: article.remark ?? undefined,
       })
-      setPlanId(article.plan_id ?? null)
-      setPlanLabel(article.plan_title ? `${article.plan_date ?? ''} · ${article.plan_title}` : null)
+      setPlanId(article.planId ?? null)
+      setPlanLabel(article.planTitle ? `${article.planDate ?? ''} · ${article.planTitle}` : null)
     } else {
       form.resetFields()
       form.setFieldsValue({ status: 'draft' })
@@ -67,10 +67,10 @@ export default function ArticleDrawer({ open, article, people, sources = [], onC
 
   const handlePickPlan = (plan: Plan) => {
     setPlanId(plan.id)
-    setPlanLabel(`${plan.planned_date} · ${plan.title}`)
+    setPlanLabel(`${plan.plannedDate} · ${plan.title}`)
     form.setFieldValue('title', plan.title)
-    if (!form.getFieldValue('typesetter')?.length && plan.planned_typesetter) {
-      form.setFieldValue('typesetter', toPeopleList(plan.planned_typesetter))
+    if (!form.getFieldValue('typesetter')?.length && plan.plannedTypesetter) {
+      form.setFieldValue('typesetter', toPeopleList(plan.plannedTypesetter))
     }
     setPickerOpen(false)
   }
@@ -94,18 +94,18 @@ export default function ArticleDrawer({ open, article, people, sources = [], onC
         source: values.source || null,
         url: values.url || null,
         remark: values.remark || null,
-        publish_date: values.publish_date ? values.publish_date.format('YYYY-MM-DD') : null,
-        plan_id: planId,
+        publishDate: values.publishDate ? values.publishDate.format('YYYY-MM-DD') : null,
+        planId: planId,
         force,
       }
       return article ? api.updateArticle(article.id, payload) : api.createArticle(payload)
     }
 
-    const finish = (result: { linked_plan: LinkedPlan | null }) => {
+    const finish = (result: { linkedPlan: LinkedPlan | null }) => {
       invalidateMeta()
       message.success(article ? '已保存修改' : '已新增推文记录')
-      if (result.linked_plan) {
-        message.info(`已关联计划：${result.linked_plan.planned_date} · ${result.linked_plan.title}`, 5)
+      if (result.linkedPlan) {
+        message.info(`已关联计划：${result.linkedPlan.plannedDate} · ${result.linkedPlan.title}`, 5)
       }
       onSaved()
       onClose()
@@ -144,8 +144,8 @@ export default function ArticleDrawer({ open, article, people, sources = [], onC
   }
 
   const handleStatusChange = (value: ArticleStatus) => {
-    if (value === 'published' && !form.getFieldValue('publish_date')) {
-      form.setFieldValue('publish_date', dayjs())
+    if (value === 'published' && !form.getFieldValue('publishDate')) {
+      form.setFieldValue('publishDate', dayjs())
     }
   }
 
@@ -249,7 +249,7 @@ export default function ArticleDrawer({ open, article, people, sources = [], onC
         {status === 'published' && (
           <>
             <Form.Item
-              name="publish_date"
+              name="publishDate"
               label="发表日期"
               rules={[{ required: true, message: '请选择发表日期' }]}
             >

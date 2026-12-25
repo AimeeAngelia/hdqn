@@ -1,13 +1,13 @@
 services:
   mysql:
     image: mysql:8.0
-    container_name: henu-youth-mysql
+    container_name: hdqn-mysql
     restart: unless-stopped
     environment:
       TZ: ${APP_TZ:-Asia/Shanghai}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-ChangeRootPass2026!}
-      MYSQL_DATABASE: ${DB_NAME:-henu_youth}
-      MYSQL_USER: ${DB_USER:-qingmei}
+      MYSQL_DATABASE: ${DB_NAME:-hdqn}
+      MYSQL_USER: ${DB_USER:-hdqn}
       MYSQL_PASSWORD: ${DB_PASSWORD:-ChangeDbPass2026!}
     command:
       - --character-set-server=utf8mb4
@@ -24,13 +24,13 @@ services:
       retries: 10
       start_period: 25s
     networks:
-      - youth-net
+      - hdqn-net
 
   backend:
     build:
       context: ../backend
       dockerfile: Dockerfile
-    container_name: henu-youth-backend
+    container_name: hdqn-backend
     restart: unless-stopped
     depends_on:
       mysql:
@@ -39,10 +39,10 @@ services:
       TZ: ${APP_TZ:-Asia/Shanghai}
       DB_HOST: mysql
       DB_PORT: 3306
-      DB_NAME: ${DB_NAME:-henu_youth}
-      DB_USER: ${DB_USER:-qingmei}
+      DB_NAME: ${DB_NAME:-hdqn}
+      DB_USER: ${DB_USER:-hdqn}
       DB_PASSWORD: ${DB_PASSWORD:-ChangeDbPass2026!}
-      APP_PASSWORD: ${APP_PASSWORD:-QmAdmin2026}
+      APP_PASSWORD: ${APP_PASSWORD:-HdqnAdmin2026}
       APP_SECRET: ${APP_SECRET:-replace-with-openssl-rand-base64-32}
       APP_COOKIE_SECURE: ${APP_COOKIE_SECURE:-auto}
       APP_TZ: ${APP_TZ:-Asia/Shanghai}
@@ -57,13 +57,13 @@ services:
       retries: 5
       start_period: 30s
     networks:
-      - youth-net
+      - hdqn-net
 
   nginx:
     build:
       context: ..
       dockerfile: deploy/nginx/Dockerfile
-    container_name: henu-youth-nginx
+    container_name: hdqn-nginx
     restart: unless-stopped
     depends_on:
       backend:
@@ -71,12 +71,12 @@ services:
     ports:
       - "${HTTP_PORT:-80}:80"
     networks:
-      - youth-net
+      - hdqn-net
 
 volumes:
   mysql_data:
   backend_logs:
 
 networks:
-  youth-net:
+  hdqn-net:
     driver: bridge

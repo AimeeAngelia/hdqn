@@ -1,0 +1,17 @@
+[Unit]
+Description=HENU Youth Media Platform (HDQN)
+After=network.target mysql.service
+
+[Service]
+Type=simple
+User=hdqn
+Group=hdqn
+WorkingDirectory=/opt/hdqn
+EnvironmentFile=/opt/hdqn/hdqn-platform.env
+ExecStart=/usr/bin/java -Xms256m -Xmx512m -XX:+UseG1GC -jar /opt/hdqn/hdqn-platform.jar
+Restart=always
+RestartSec=5
+SuccessExitStatus=143
+
+[Install]
+WantedBy=multi-user.target

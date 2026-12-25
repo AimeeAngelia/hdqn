@@ -17,19 +17,19 @@ server:
 
 spring:
   application:
-    name: henu-youth-platform
+    name: hdqn-platform
   lifecycle:
     timeout-per-shutdown-phase: 20s
   datasource:
-    url: jdbc:mysql://${DB_HOST:127.0.0.1}:${DB_PORT:3306}/${DB_NAME:henu_youth}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=${DB_USE_SSL:false}&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true
-    username: ${DB_USER:qingmei}
-    password: ${DB_PASSWORD:qingmei2026}
+    url: jdbc:mysql://${DB_HOST:127.0.0.1}:${DB_PORT:3306}/${DB_NAME:hdqn}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=${DB_USE_SSL:false}&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true
+    username: ${DB_USER:hdqn}
+    password: ${DB_PASSWORD:hdqn2026}
     hikari:
       maximum-pool-size: ${DB_POOL_SIZE:12}
       minimum-idle: 2
       connection-timeout: 10000
       idle-timeout: 60000
-      pool-name: henu-youth-pool
+      pool-name: hdqn-pool
   flyway:
     enabled: true
     baseline-on-migrate: true
@@ -39,7 +39,6 @@ spring:
     init:
       mode: never
   jackson:
-    property-naming-strategy: SNAKE_CASE
     default-property-inclusion: always
     serialization:
       write-dates-as-timestamps: false
@@ -58,9 +57,9 @@ spring:
 
 app:
   # 首次启动若 users 表为空，使用该口令创建初始管理员 admin
-  password: ${APP_PASSWORD:QmAdmin2026}
+  password: ${APP_PASSWORD:HdqnAdmin2026}
   # 会话 Cookie HMAC-SHA256 签名密钥，生产环境务必修改为随机长字符串
-  secret: ${APP_SECRET:change-me-in-production-henu-youth-2026}
+  secret: ${APP_SECRET:change-me-in-production-hdqn-2026}
   timezone: ${APP_TZ:Asia/Shanghai}
   # auto / always / never —— 反代 HTTPS 时 auto 会依据 X-Forwarded-Proto 自动开启 Secure
   cookie-secure: ${APP_COOKIE_SECURE:auto}
@@ -75,5 +74,5 @@ app:
 logging:
   level:
     root: ${LOG_LEVEL:info}
-    cn.edu.henu.youth: ${APP_LOG_LEVEL:info}
+    cn.edu.henu.hdqn: ${APP_LOG_LEVEL:info}
     org.flywaydb: info

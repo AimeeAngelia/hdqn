@@ -49,7 +49,7 @@ export default function BorrowsPage() {
 
   const load = useCallback(() => {
     setLoading(true)
-    const params = { keyword: keyword || undefined, page, page_size: pageSize }
+    const params = { keyword: keyword || undefined, page, pageSize }
     const promise =
       tab === 'mine'
         ? equipmentApi.myBorrows(params)
@@ -76,11 +76,11 @@ export default function BorrowsPage() {
 
   const openApply = () => {
     equipmentApi
-      .deviceOptions({ only_available: true })
+      .deviceOptions({ onlyAvailable: true })
       .then(setDeviceOpts)
       .catch(() => {})
     applyForm.resetFields()
-    applyForm.setFieldsValue({ expected_return_date: dayjs().add(3, 'day') })
+    applyForm.setFieldsValue({ expectedReturnDate: dayjs().add(3, 'day') })
     setApplyOpen(true)
   }
 
@@ -88,12 +88,12 @@ export default function BorrowsPage() {
     const raw = await applyForm.validateFields()
     try {
       const res = await equipmentApi.createBorrow({
-        device_id: raw.device_id,
-        expected_return_date: raw.expected_return_date.format('YYYY-MM-DD'),
+        deviceId: raw.deviceId,
+        expectedReturnDate: raw.expectedReturnDate.format('YYYY-MM-DD'),
         purpose: raw.purpose,
         note: raw.note,
       })
-      message.success(res.auto_approved ? '已直接登记借出' : '已提交借出申请，等待库管审批')
+      message.success(res.autoApproved ? '已直接登记借出' : '已提交借出申请，等待库管审批')
       setApplyOpen(false)
       load()
     } catch (e) {
@@ -107,7 +107,7 @@ export default function BorrowsPage() {
     try {
       await equipmentApi.approveBorrow(
         approveTarget.id,
-        raw.expected_return_date ? raw.expected_return_date.format('YYYY-MM-DD') : undefined,
+        raw.expectedReturnDate ? raw.expectedReturnDate.format('YYYY-MM-DD') : undefined,
       )
       message.success('已审批通过')
       setApproveTarget(null)
@@ -135,11 +135,11 @@ export default function BorrowsPage() {
     const raw = await returnForm.validateFields()
     try {
       await equipmentApi.returnBorrow(returnTarget.id, {
-        condition_in: raw.condition_in,
-        return_note: raw.return_note,
+        conditionIn: raw.conditionIn,
+        returnNote: raw.returnNote,
       })
       message.success(
-        raw.condition_in === 'bad' ? '已登记归还并自动转入维修生成工单' : '已登记归还，设备恢复在库',
+        raw.conditionIn === 'bad' ? '已登记归还并自动转入维修生成工单' : '已登记归还，设备恢复在库',
       )
       setReturnTarget(null)
       load()
@@ -163,21 +163,21 @@ export default function BorrowsPage() {
       title: '设备',
       render: (_, r) => (
         <div>
-          <strong>{r.device_name}</strong>
-          <div style={{ fontSize: 12, color: '#94a3b8' }}>{r.device_code}</div>
+          <strong>{r.deviceName}</strong>
+          <div style={{ fontSize: 12, color: '#94a3b8' }}>{r.deviceCode}</div>
         </div>
       ),
     },
-    { title: '借用人', dataIndex: 'borrower_name', width: 95 },
-    { title: '部门', dataIndex: 'department_name', width: 100, render: (v) => v || '-' },
+    { title: '借用人', dataIndex: 'applicantName', width: 95 },
+    { title: '部门', dataIndex: 'departmentName', width: 100, render: (v) => v || '-' },
     { title: '用途', dataIndex: 'purpose', ellipsis: true, render: (v) => v || '-' },
-    { title: '借出日期', dataIndex: 'borrow_date', width: 110, render: (v) => v || '-' },
-    { title: '应还日期', dataIndex: 'expected_return_date', width: 110 },
-    { title: '实际归还', dataIndex: 'actual_return_date', width: 110, render: (v) => v || '-' },
+    { title: '借出日期', dataIndex: 'borrowDate', width: 110, render: (v) => v || '-' },
+    { title: '应还日期', dataIndex: 'expectedReturnDate', width: 110 },
+    { title: '实际归还', dataIndex: 'actualReturnDate', width: 110, render: (v) => v || '-' },
     {
       title: '状态',
       width: 115,
-      render: (_, r) => <BorrowStatusTag status={r.status} overdue={r.is_overdue} days={r.overdue_days} />,
+      render: (_, r) => <BorrowStatusTag status={r.status} overdue={r.overdue} days={r.overdueDays} />,
     },
     {
       title: '操作',
@@ -192,7 +192,7 @@ export default function BorrowsPage() {
                 size="small"
                 onClick={() => {
                   setApproveTarget(r)
-                  approveForm.setFieldsValue({ expected_return_date: dayjs(r.expected_return_date) })
+                  approveForm.setFieldsValue({ expectedReturnDate: dayjs(r.expectedReturnDate) })
                 }}
               >
                 通过
@@ -202,21 +202,21 @@ export default function BorrowsPage() {
               </Button>
             </>
           )}
-          {r.status === 'pending' && (r.applicant_id === user.id || canManageEquipment) && (
+          {r.status === 'pending' && (r.applicantId === user.id || canManageEquipment) && (
             <Popconfirm title="确认撤回该申请？" onConfirm={() => handleCancel(r.id)}>
               <Button type="link" size="small">
                 撤回
               </Button>
             </Popconfirm>
           )}
-          {r.status === 'approved' && !r.actual_return_date && (r.applicant_id === user.id || canManageEquipment) && (
+          {r.status === 'approved' && !r.actualReturnDate && (r.applicantId === user.id || canManageEquipment) && (
             <Button
               type="link"
               size="small"
               onClick={() => {
                 setReturnTarget(r)
                 returnForm.resetFields()
-                returnForm.setFieldsValue({ condition_in: 'good' })
+                returnForm.setFieldsValue({ conditionIn: 'good' })
               }}
             >
               归还验收
@@ -303,7 +303,7 @@ export default function BorrowsPage() {
         destroyOnClose
       >
         <Form form={applyForm} layout="vertical" style={{ marginTop: 12 }}>
-          <Form.Item name="device_id" label="选择在库设备" rules={[{ required: true, message: '请选择设备' }]}>
+          <Form.Item name="deviceId" label="选择在库设备" rules={[{ required: true, message: '请选择设备' }]}>
             <Select
               showSearch
               optionFilterProp="label"
@@ -315,7 +315,7 @@ export default function BorrowsPage() {
             />
           </Form.Item>
           <Form.Item
-            name="expected_return_date"
+            name="expectedReturnDate"
             label="预计归还日期"
             rules={[{ required: true, message: '请选择预计归还日期' }]}
           >
@@ -342,9 +342,9 @@ export default function BorrowsPage() {
       >
         <Form form={approveForm} layout="vertical" style={{ marginTop: 12 }}>
           <p>
-            设备：<strong>{approveTarget?.device_code} {approveTarget?.device_name}</strong>（借用人：{approveTarget?.borrower_name}）
+            设备：<strong>{approveTarget?.deviceCode} {approveTarget?.deviceName}</strong>（借用人：{approveTarget?.applicantName}）
           </p>
-          <Form.Item name="expected_return_date" label="确认预计归还日期">
+          <Form.Item name="expectedReturnDate" label="确认预计归还日期">
             <DatePicker
               style={{ width: '100%' }}
               disabledDate={(d) => d && d.isBefore(dayjs().startOf('day'))}
@@ -363,7 +363,7 @@ export default function BorrowsPage() {
         onOk={submitReject}
         destroyOnClose
       >
-        <p>设备：{rejectTarget?.device_code} {rejectTarget?.device_name}</p>
+        <p>设备：{rejectTarget?.deviceCode} {rejectTarget?.deviceName}</p>
         <Input.TextArea
           rows={3}
           placeholder="请输入驳回原因（选填）"
@@ -382,10 +382,10 @@ export default function BorrowsPage() {
       >
         <Form form={returnForm} layout="vertical" style={{ marginTop: 12 }}>
           <p>
-            设备：<strong>{returnTarget?.device_code} {returnTarget?.device_name}</strong>
+            设备：<strong>{returnTarget?.deviceCode} {returnTarget?.deviceName}</strong>
           </p>
           <Form.Item
-            name="condition_in"
+            name="conditionIn"
             label="验收结果"
             rules={[{ required: true, message: '请选择验收结果' }]}
             extra="选择「严重损坏」时，设备将自动转为维修中并生成维修工单"
@@ -396,7 +396,7 @@ export default function BorrowsPage() {
               <Radio value="bad">严重损坏</Radio>
             </Radio.Group>
           </Form.Item>
-          <Form.Item name="return_note" label="验收备注">
+          <Form.Item name="returnNote" label="验收备注">
             <Input.TextArea rows={2} placeholder="配件是否齐全、损坏位置说明等" maxLength={500} />
           </Form.Item>
         </Form>

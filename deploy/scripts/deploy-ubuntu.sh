@@ -19,7 +19,7 @@ docker compose --env-file .env ps
 echo "==> 等待后端健康检查就绪..."
 for i in $(seq 1 30); do
   if curl -fsS http://127.0.0.1/api/v1/health | grep -q '"UP"'; then
-    echo "✅ 河大青年综合管理平台部署成功！"
+    echo "✅ HDQN 综合管理平台部署成功！"
     echo "   门户首页：http://<服务器IP>/"
     echo "   工作平台：http://<服务器IP>/app/"
     exit 0

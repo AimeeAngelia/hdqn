@@ -34,12 +34,12 @@ export default function AuditLogsPage() {
     systemApi
       .listLogs({
         module: isAdmin ? moduleFilter : 'equipment',
-        user: userFilter,
+        userFilter: userFilter,
         keyword: keyword || undefined,
         from: range?.[0] ? range[0].format('YYYY-MM-DD') : undefined,
         to: range?.[1] ? range[1].format('YYYY-MM-DD') : undefined,
         page,
-        page_size: pageSize,
+        pageSize,
       })
       .then((res) => {
         setItems(res.items)
@@ -57,7 +57,7 @@ export default function AuditLogsPage() {
   const columns: ColumnsType<AuditLog> = [
     {
       title: '时间',
-      dataIndex: 'created_at',
+      dataIndex: 'createdAt',
       width: 165,
       render: (v: string) => (v ? v.slice(0, 19).replace('T', ' ') : '-'),
     },
@@ -77,7 +77,7 @@ export default function AuditLogsPage() {
     {
       title: '操作人',
       width: 115,
-      render: (_, r) => r.display_name || r.username,
+      render: (_, r) => r.displayName || r.username,
     },
     { title: '动作', dataIndex: 'action', width: 160 },
     { title: '摘要', dataIndex: 'summary', ellipsis: true },

@@ -110,7 +110,7 @@ export function PlanStateTag({ state, days }: { state: PlanState; days?: number 
 }
 
 export function OwnerTag({ row, currentUserId }: { row: Owned; currentUserId: number }) {
-  const mine = row.owner_id === currentUserId
+  const mine = row.ownerId === currentUserId
   return (
     <Tooltip title={mine ? '你录入的记录，可修改与删除' : '其他成员录入，仅可查看'}>
       <Tag color={mine ? 'blue' : 'default'} bordered={false} style={{ marginInlineEnd: 0 }}>

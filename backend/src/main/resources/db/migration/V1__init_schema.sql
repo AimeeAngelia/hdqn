@@ -1,6 +1,6 @@
 -- ============================================================================
--- 河大青年融媒体中心综合管理平台（HENU Youth Platform）
--- Flyway V1 初始表结构（兼容 MySQL 8.0 InnoDB utf8mb4 及 H2 MySQL 测试模式）
+-- 河南大学青年融媒体中心综合管理平台（HDQN Platform）
+-- Flyway V1 范式化表结构（兼容 MySQL 8.0 InnoDB utf8mb4 及 H2 MySQL 测试模式）
 -- 注：MySQL 生产库在 deploy/mysql/init.sql 中统一指定 utf8mb4 / utf8mb4_0900_ai_ci
 -- ============================================================================
 
@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE INDEX idx_users_role_active ON users (role, active);
 CREATE INDEX idx_users_department ON users (department_id);
 
--- 3. 统一审计日志表（覆盖 auth / ledger / equipment / system）
+-- 3. 统一审计日志表（module: auth / ledger / equipment / system）
 CREATE TABLE IF NOT EXISTS audit_logs (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
   module VARCHAR(24) NOT NULL,
@@ -68,7 +68,23 @@ CREATE INDEX idx_audit_entity ON audit_logs (entity, entity_id);
 CREATE INDEX idx_audit_user ON audit_logs (username);
 CREATE INDEX idx_audit_action ON audit_logs (action);
 
--- 4. 工作台账域：推文台账 / 发布计划 / 大型活动
+-- 4. 工作台账域：单向一对一外键（删除计划时推文自动解绑）
+CREATE TABLE IF NOT EXISTS ledger_plans (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  planned_date DATE NOT NULL,
+  title VARCHAR(200) NOT NULL,
+  planned_typesetter VARCHAR(50) NULL,
+  category VARCHAR(50) NULL,
+  remark VARCHAR(1000) NULL,
+  owner_id BIGINT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  CONSTRAINT fk_ledger_plans_owner FOREIGN KEY (owner_id) REFERENCES users (id)
+);
+
+CREATE INDEX idx_ledger_plans_date ON ledger_plans (planned_date);
+CREATE INDEX idx_ledger_plans_owner ON ledger_plans (owner_id);
+
 CREATE TABLE IF NOT EXISTS ledger_articles (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
   title VARCHAR(200) NOT NULL,
@@ -85,32 +101,14 @@ CREATE TABLE IF NOT EXISTS ledger_articles (
   owner_id BIGINT NULL,
   created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  CONSTRAINT uk_ledger_articles_plan UNIQUE (plan_id),
+  CONSTRAINT fk_ledger_articles_plan FOREIGN KEY (plan_id) REFERENCES ledger_plans (id) ON DELETE SET NULL,
   CONSTRAINT fk_ledger_articles_owner FOREIGN KEY (owner_id) REFERENCES users (id)
 );
 
 CREATE INDEX idx_ledger_articles_status ON ledger_articles (status);
 CREATE INDEX idx_ledger_articles_publish_date ON ledger_articles (publish_date);
 CREATE INDEX idx_ledger_articles_owner ON ledger_articles (owner_id);
-CREATE INDEX idx_ledger_articles_plan ON ledger_articles (plan_id);
-
-CREATE TABLE IF NOT EXISTS ledger_plans (
-  id BIGINT AUTO_INCREMENT PRIMARY KEY,
-  planned_date DATE NOT NULL,
-  title VARCHAR(200) NOT NULL,
-  planned_typesetter VARCHAR(50) NULL,
-  category VARCHAR(50) NULL,
-  remark VARCHAR(1000) NULL,
-  article_id BIGINT NULL,
-  source VARCHAR(16) NOT NULL DEFAULT 'manual',
-  owner_id BIGINT NULL,
-  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-  CONSTRAINT fk_ledger_plans_owner FOREIGN KEY (owner_id) REFERENCES users (id)
-);
-
-CREATE INDEX idx_ledger_plans_date ON ledger_plans (planned_date);
-CREATE INDEX idx_ledger_plans_article ON ledger_plans (article_id);
-CREATE INDEX idx_ledger_plans_owner ON ledger_plans (owner_id);
 
 CREATE TABLE IF NOT EXISTS ledger_events (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -125,7 +123,6 @@ CREATE TABLE IF NOT EXISTS ledger_events (
   editor VARCHAR(50) NULL,
   duty VARCHAR(50) NULL,
   remark VARCHAR(1000) NULL,
-  source VARCHAR(16) NOT NULL DEFAULT 'manual',
   owner_id BIGINT NULL,
   created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
@@ -135,7 +132,7 @@ CREATE TABLE IF NOT EXISTS ledger_events (
 CREATE INDEX idx_ledger_events_date ON ledger_events (event_date);
 CREATE INDEX idx_ledger_events_owner ON ledger_events (owner_id);
 
--- 5. 设备管家域：设备台账 / 借还记录 / 维修工单
+-- 5. 设备管家域：范式化外键关联（借用人统一 JOIN users 获取）
 CREATE TABLE IF NOT EXISTS equipment_devices (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
   code VARCHAR(64) NOT NULL,
@@ -165,7 +162,6 @@ CREATE TABLE IF NOT EXISTS equipment_borrows (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
   device_id BIGINT NOT NULL,
   applicant_id BIGINT NOT NULL,
-  borrower_name VARCHAR(64) NOT NULL,
   department_id BIGINT NULL,
   purpose VARCHAR(255) NULL,
   borrow_date DATE NULL,
@@ -173,7 +169,6 @@ CREATE TABLE IF NOT EXISTS equipment_borrows (
   actual_return_date DATE NULL,
   status VARCHAR(20) NOT NULL DEFAULT 'pending',
   approver_id BIGINT NULL,
-  condition_out VARCHAR(20) NULL,
   condition_in VARCHAR(20) NULL,
   note VARCHAR(500) NULL,
   reject_reason VARCHAR(255) NULL,

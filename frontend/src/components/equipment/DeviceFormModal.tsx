@@ -33,10 +33,10 @@ export default function DeviceFormModal({
         name: editing.name,
         model: editing.model ?? undefined,
         spec: editing.spec ?? undefined,
-        category_id: editing.category_id ?? undefined,
-        location_id: editing.location_id ?? undefined,
+        categoryId: editing.categoryId ?? undefined,
+        locationId: editing.locationId ?? undefined,
         owner: editing.owner ?? undefined,
-        purchase_date: editing.purchase_date ? dayjs(editing.purchase_date) : undefined,
+        purchaseDate: editing.purchaseDate ? dayjs(editing.purchaseDate) : undefined,
         price: editing.price ?? undefined,
         supplier: editing.supplier ?? undefined,
         note: editing.note ?? undefined,
@@ -53,10 +53,10 @@ export default function DeviceFormModal({
       name: raw.name.trim(),
       model: raw.model?.trim() || null,
       spec: raw.spec?.trim() || null,
-      category_id: raw.category_id ?? null,
-      location_id: raw.location_id ?? null,
+      categoryId: raw.categoryId ?? null,
+      locationId: raw.locationId ?? null,
       owner: raw.owner?.trim() || null,
-      purchase_date: raw.purchase_date ? raw.purchase_date.format('YYYY-MM-DD') : null,
+      purchaseDate: raw.purchaseDate ? raw.purchaseDate.format('YYYY-MM-DD') : null,
       price: raw.price ?? null,
       supplier: raw.supplier?.trim() || null,
       note: raw.note?.trim() || null,
@@ -81,7 +81,7 @@ export default function DeviceFormModal({
               label="设备编号"
               rules={[{ required: !editing, message: '请填写设备编号' }]}
             >
-              <Input placeholder="例如：QM-CAM-001" disabled={Boolean(editing)} maxLength={64} />
+              <Input placeholder="例如：HDQN-CAM-001" disabled={Boolean(editing)} maxLength={64} />
             </Form.Item>
           </Col>
           <Col span={12}>
@@ -92,7 +92,7 @@ export default function DeviceFormModal({
         </Row>
         <Row gutter={16}>
           <Col span={12}>
-            <Form.Item name="category_id" label="设备分类">
+            <Form.Item name="categoryId" label="设备分类">
               <Select
                 allowClear
                 placeholder="请选择分类"
@@ -101,7 +101,7 @@ export default function DeviceFormModal({
             </Form.Item>
           </Col>
           <Col span={12}>
-            <Form.Item name="location_id" label="存放位置">
+            <Form.Item name="locationId" label="存放位置">
               <Select
                 allowClear
                 placeholder="请选择位置"
@@ -127,7 +127,7 @@ export default function DeviceFormModal({
         </Form.Item>
         <Row gutter={16}>
           <Col span={8}>
-            <Form.Item name="purchase_date" label="购入日期">
+            <Form.Item name="purchaseDate" label="购入日期">
               <DatePicker style={{ width: '100%' }} />
             </Form.Item>
           </Col>

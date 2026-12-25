@@ -1,4 +1,5 @@
 import { qs, request } from './http'
+import type { PageResponse } from '../types/common'
 import type {
   BorrowRecord,
   Device,
@@ -7,7 +8,6 @@ import type {
   DeviceOption,
   DeviceStatus,
   EquipmentStats,
-  PageResult,
   RepairRecord,
 } from '../types/equipment'
 
@@ -16,13 +16,13 @@ export const equipmentApi = {
 
   listDevices: (params: {
     keyword?: string
-    category_id?: number
-    location_id?: number
+    categoryId?: number
+    locationId?: number
     status?: string
     page?: number
-    page_size?: number
-  }) => request<PageResult<Device>>(`/equipment/devices?${qs(params as Record<string, unknown>)}`),
-  deviceOptions: (params: { exclude_status?: string; only_available?: boolean } = {}) =>
+    pageSize?: number
+  }) => request<PageResponse<Device>>(`/equipment/devices?${qs(params as Record<string, unknown>)}`),
+  deviceOptions: (params: { excludeStatus?: string; onlyAvailable?: boolean } = {}) =>
     request<DeviceOption[]>(`/equipment/devices/options?${qs(params as Record<string, unknown>)}`),
   statusCounts: () => request<Record<DeviceStatus, number>>('/equipment/devices/status-counts'),
   deviceDetail: (id: number) => request<DeviceDetail>(`/equipment/devices/${id}`),
@@ -39,28 +39,28 @@ export const equipmentApi = {
     status?: string
     overdue?: boolean
     page?: number
-    page_size?: number
-  }) => request<PageResult<BorrowRecord>>(`/equipment/borrows?${qs(params as Record<string, unknown>)}`),
-  myBorrows: (params: { keyword?: string; status?: string; page?: number; page_size?: number }) =>
-    request<PageResult<BorrowRecord>>(`/equipment/borrows/mine?${qs(params as Record<string, unknown>)}`),
-  overdueBorrows: (params: { keyword?: string; page?: number; page_size?: number }) =>
-    request<PageResult<BorrowRecord>>(`/equipment/borrows/overdue?${qs(params as Record<string, unknown>)}`),
-  createBorrow: (input: { device_id: number; expected_return_date: string; purpose?: string; note?: string }) =>
-    request<{ id: number; status: string; auto_approved: boolean }>('/equipment/borrows', {
+    pageSize?: number
+  }) => request<PageResponse<BorrowRecord>>(`/equipment/borrows?${qs(params as Record<string, unknown>)}`),
+  myBorrows: (params: { keyword?: string; status?: string; page?: number; pageSize?: number }) =>
+    request<PageResponse<BorrowRecord>>(`/equipment/borrows/mine?${qs(params as Record<string, unknown>)}`),
+  overdueBorrows: (params: { keyword?: string; page?: number; pageSize?: number }) =>
+    request<PageResponse<BorrowRecord>>(`/equipment/borrows/overdue?${qs(params as Record<string, unknown>)}`),
+  createBorrow: (input: { deviceId: number; expectedReturnDate: string; purpose?: string; note?: string }) =>
+    request<{ id: number; status: string; autoApproved: boolean }>('/equipment/borrows', {
       method: 'POST',
       body: input,
     }),
-  approveBorrow: (id: number, expected_return_date?: string) =>
-    request<void>(`/equipment/borrows/${id}/approve`, { method: 'POST', body: { expected_return_date } }),
+  approveBorrow: (id: number, expectedReturnDate?: string) =>
+    request<void>(`/equipment/borrows/${id}/approve`, { method: 'POST', body: { expectedReturnDate } }),
   rejectBorrow: (id: number, reason?: string) =>
     request<void>(`/equipment/borrows/${id}/reject`, { method: 'POST', body: { reason } }),
   cancelBorrow: (id: number) => request<void>(`/equipment/borrows/${id}/cancel`, { method: 'POST' }),
-  returnBorrow: (id: number, input: { condition_in: 'good' | 'minor' | 'bad'; return_note?: string }) =>
-    request<{ condition_in: string }>(`/equipment/borrows/${id}/return`, { method: 'POST', body: input }),
+  returnBorrow: (id: number, input: { conditionIn: 'good' | 'minor' | 'bad'; returnNote?: string }) =>
+    request<{ conditionIn: string }>(`/equipment/borrows/${id}/return`, { method: 'POST', body: input }),
 
-  listRepairs: (params: { status?: string; keyword?: string; mine?: boolean; page?: number; page_size?: number }) =>
-    request<PageResult<RepairRecord>>(`/equipment/repairs?${qs(params as Record<string, unknown>)}`),
-  createRepair: (input: { device_id: number; description: string }) =>
+  listRepairs: (params: { status?: string; keyword?: string; mine?: boolean; page?: number; pageSize?: number }) =>
+    request<PageResponse<RepairRecord>>(`/equipment/repairs?${qs(params as Record<string, unknown>)}`),
+  createRepair: (input: { deviceId: number; description: string }) =>
     request<{ id: number }>('/equipment/repairs', { method: 'POST', body: input }),
   resolveRepair: (id: number, result?: string) =>
     request<void>(`/equipment/repairs/${id}/resolve`, { method: 'POST', body: { result } }),

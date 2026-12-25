@@ -41,7 +41,7 @@ export default function Events() {
     setLoading(true)
     try {
       const result = await api.listEvents({ mine: scope === 'mine' })
-      setRows(result.items)
+      setRows(result)
     } catch (error) {
       message.error(error instanceof Error ? error.message : '加载失败')
     } finally {
@@ -88,15 +88,15 @@ export default function Events() {
   const importColumns: ColumnsType<ParsedEventRow> = [
     {
       title: '活动时间',
-      dataIndex: 'event_date',
+      dataIndex: 'eventDate',
       width: 120,
       render: (value: string) => value || <span className="text-red">待修正</span>,
     },
     { title: '活动名称', dataIndex: 'name', ellipsis: true },
     { title: '活动地点', dataIndex: 'location', width: 110, render: (value: string) => value || '—' },
     { title: '总负责人', dataIndex: 'chief', width: 90, render: (value: string) => value || '—' },
-    { title: '主机位', dataIndex: 'host_camera', width: 80, render: (value: string) => value || '—' },
-    { title: '侧机位', dataIndex: 'side_camera', width: 80, render: (value: string) => value || '—' },
+    { title: '主机位', dataIndex: 'hostCamera', width: 80, render: (value: string) => value || '—' },
+    { title: '侧机位', dataIndex: 'sideCamera', width: 80, render: (value: string) => value || '—' },
     { title: '推文内容人员', dataIndex: 'copywriter', width: 90, render: (value: string) => value || '—' },
     { title: '推文排版人员', dataIndex: 'typesetter', width: 90, render: (value: string) => value || '—' },
     { title: '剪辑人员', dataIndex: 'editor', width: 70, render: (value: string) => value || '—' },
@@ -156,7 +156,7 @@ export default function Events() {
                     <h2 className="section-title">{event.name}</h2>
                     <div className="event-card-meta">
                       <Tag color="blue" bordered={false}>
-                        {dayjs(event.event_date).format('YYYY年M月D日 ddd')}
+                        {dayjs(event.eventDate).format('YYYY年M月D日 ddd')}
                       </Tag>
                       {event.location && (
                         <Tag color="geekblue" bordered={false}>
@@ -204,18 +204,18 @@ export default function Events() {
                   <div className="event-section">
                     <div className="event-section-title">基本信息</div>
                     <div className="event-grid">
-                      <EventInfoItem label="活动时间" value={dayjs(event.event_date).format('YYYY年M月D日')} />
+                      <EventInfoItem label="活动时间" value={dayjs(event.eventDate).format('YYYY年M月D日')} />
                       <EventInfoItem label="活动地点" value={event.location} />
                       <EventInfoItem label="总负责人" value={event.chief} />
-                      <EventInfoItem label="录入人" value={event.owner_name || event.owner_username} />
+                      <EventInfoItem label="录入人" value={event.ownerName || event.ownerUsername} />
                     </div>
                   </div>
 
                   <div className="event-section">
                     <div className="event-section-title">拍摄人员 · 彩排拍摄</div>
                     <div className="event-grid">
-                      <EventInfoItem label="主机位" value={event.host_camera} />
-                      <EventInfoItem label="侧机位" value={event.side_camera} />
+                      <EventInfoItem label="主机位" value={event.hostCamera} />
+                      <EventInfoItem label="侧机位" value={event.sideCamera} />
                     </div>
                   </div>
 

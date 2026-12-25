@@ -11,9 +11,9 @@
   </appender>
 
   <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
-    <file>${LOG_DIR}/henu-youth.log</file>
+    <file>${LOG_DIR}/hdqn-platform.log</file>
     <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
-      <fileNamePattern>${LOG_DIR}/henu-youth.%d{yyyy-MM-dd}.log.gz</fileNamePattern>
+      <fileNamePattern>${LOG_DIR}/hdqn-platform.%d{yyyy-MM-dd}.log.gz</fileNamePattern>
       <maxHistory>30</maxHistory>
       <totalSizeCap>1GB</totalSizeCap>
     </rollingPolicy>

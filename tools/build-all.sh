@@ -16,9 +16,9 @@ mkdir -p "$STATIC_DIR/app"
 cp -r "$ROOT/portal/"* "$STATIC_DIR/"
 cp -r "$ROOT/frontend/dist/"* "$STATIC_DIR/app/"
 
-echo "==> 3/3 编译与打包后端 (henu-youth-platform.jar)"
+echo "==> 3/3 编译与打包后端 (hdqn-platform.jar)"
 cd "$ROOT/backend"
 mvn -B test
 mvn -B -DskipTests package
 
-echo "✅ 一体化打包完成：$ROOT/backend/target/henu-youth-platform.jar"
+echo "✅ 一体化打包完成：$ROOT/backend/target/hdqn-platform.jar"

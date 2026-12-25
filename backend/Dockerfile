@@ -7,10 +7,10 @@ COPY src ./src
 RUN mvn -B -DskipTests package
 
 FROM eclipse-temurin:17-jre-alpine
-RUN addgroup -S qingmei && adduser -S -G qingmei qingmei && mkdir -p /app/logs && chown -R qingmei:qingmei /app
+RUN addgroup -S hdqn && adduser -S -G hdqn hdqn && mkdir -p /app/logs && chown -R hdqn:hdqn /app
 WORKDIR /app
-COPY --from=builder /build/target/henu-youth-platform.jar /app/app.jar
-USER qingmei
+COPY --from=builder /build/target/hdqn-platform.jar /app/app.jar
+USER hdqn
 ENV TZ=Asia/Shanghai \
     PORT=8080 \
     LOG_DIR=/app/logs \

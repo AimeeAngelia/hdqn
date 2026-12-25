@@ -23,4 +23,4 @@ mvn -B test
 mvn -B -DskipTests package
 Pop-Location
 
-Write-Host "完成：$Root\backend\target\henu-youth-platform.jar"
+Write-Host "完成：$Root\backend\target\hdqn-platform.jar"

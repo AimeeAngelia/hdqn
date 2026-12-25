@@ -43,12 +43,12 @@ const { Text } = Typography
 const importColumns: ColumnsType<ParsedPlanRow> = [
   {
     title: '计划日期',
-    dataIndex: 'planned_date',
+    dataIndex: 'plannedDate',
     width: 120,
     render: (value: string) => value || <span className="text-red">待修正</span>,
   },
   { title: '标题', dataIndex: 'title', ellipsis: true },
-  { title: '排版人', dataIndex: 'planned_typesetter', width: 100, render: (value: string) => value || '—' },
+  { title: '排版人', dataIndex: 'plannedTypesetter', width: 100, render: (value: string) => value || '—' },
   { title: '栏目', dataIndex: 'category', width: 90, render: (value: string) => value || '—' },
 ]
 
@@ -97,8 +97,8 @@ export default function Plans() {
   const byDate = useMemo(() => {
     const map: Record<string, Plan[]> = {}
     rows.forEach((plan) => {
-      if (!map[plan.planned_date]) map[plan.planned_date] = []
-      map[plan.planned_date].push(plan)
+      if (!map[plan.plannedDate]) map[plan.plannedDate] = []
+      map[plan.plannedDate].push(plan)
     })
     return map
   }, [rows])
@@ -177,7 +177,7 @@ export default function Plans() {
   const columns: ColumnsType<Plan> = [
     {
       title: '计划日期',
-      dataIndex: 'planned_date',
+      dataIndex: 'plannedDate',
       width: 112,
       render: (value: string) => (
         <span>
@@ -189,7 +189,7 @@ export default function Plans() {
     { title: '文章标题', dataIndex: 'title', ellipsis: true },
     {
       title: '计划排版人',
-      dataIndex: 'planned_typesetter',
+      dataIndex: 'plannedTypesetter',
       width: 104,
       render: (value: string | null) => value || <Text className="cell-muted">—</Text>,
     },
@@ -200,7 +200,7 @@ export default function Plans() {
       render: (value: PlanState, row) => (
         <PlanStateTag
           state={value}
-          days={value === 'overdue' ? dayjs().startOf('day').diff(dayjs(row.planned_date), 'day') : undefined}
+          days={value === 'overdue' ? dayjs().startOf('day').diff(dayjs(row.plannedDate), 'day') : undefined}
         />
       ),
     },
@@ -209,11 +209,11 @@ export default function Plans() {
       key: 'actual',
       width: 138,
       render: (_, row) =>
-        row.article_publish_date ? (
+        row.articlePublishDate ? (
           <Space size={6}>
-            <span>{row.article_publish_date}</span>
-            {row.article_url && (
-              <a href={row.article_url} target="_blank" rel="noreferrer">
+            <span>{row.articlePublishDate}</span>
+            {row.articleUrl && (
+              <a href={row.articleUrl} target="_blank" rel="noreferrer">
                 链接
               </a>
             )}
@@ -224,13 +224,13 @@ export default function Plans() {
     },
     {
       title: '实际排版人',
-      dataIndex: 'article_typesetter',
+      dataIndex: 'articleTypesetter',
       width: 104,
       render: (value: string | null) => value || <Text className="cell-muted">—</Text>,
     },
     {
       title: '录入人',
-      dataIndex: 'owner_id',
+      dataIndex: 'ownerId',
       width: 108,
       render: (_, row) => <OwnerTag row={row} currentUserId={user.id} />,
     },
@@ -265,9 +265,9 @@ export default function Plans() {
               type="link"
               size="small"
               icon={<LinkOutlined />}
-              title={row.article_id ? '解除关联' : '关联推文'}
+              title={row.articleId ? '解除关联' : '关联推文'}
               onClick={() => {
-                if (row.article_id) void handleUnlink(row)
+                if (row.articleId) void handleUnlink(row)
                 else setLinkTarget(row)
               }}
             />
@@ -407,8 +407,8 @@ export default function Plans() {
                       <div
                         key={plan.id}
                         className={`cal-item ${plan.state}`}
-                        title={`${plan.title}${plan.planned_typesetter ? ' · ' + plan.planned_typesetter : ''}${
-                          plan.owner_name ? ' · ' + plan.owner_name : ''
+                        title={`${plan.title}${plan.plannedTypesetter ? ' · ' + plan.plannedTypesetter : ''}${
+                          plan.ownerName ? ' · ' + plan.ownerName : ''
                         }`}
                       >
                         {plan.title}
@@ -525,7 +525,7 @@ function LinkArticleModal({
 
   const columns: ColumnsType<Article> = [
     { title: '文章标题', dataIndex: 'title', ellipsis: true },
-    { title: '发表日期', dataIndex: 'publish_date', width: 120 },
+    { title: '发表日期', dataIndex: 'publishDate', width: 120 },
     {
       title: '排版人',
       dataIndex: 'typesetter',

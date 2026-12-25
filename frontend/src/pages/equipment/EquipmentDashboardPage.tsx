@@ -64,7 +64,7 @@ export default function EquipmentDashboardPage() {
   }, [data])
 
   const pieOption = useMemo<EChartsOption>(() => {
-    const dist = data?.category_dist ?? []
+    const dist = data?.categoryDist ?? []
     return {
       tooltip: { trigger: 'item', formatter: '{b}: {c} 台 ({d}%)' },
       legend: { bottom: 0, type: 'scroll' },
@@ -97,14 +97,14 @@ export default function EquipmentDashboardPage() {
     repair: 0,
     retired: 0,
     users: 0,
-    pending_borrows: 0,
+    pendingBorrows: 0,
     overdue: 0,
     repairing: 0,
   }
 
   const cards = [
     { label: '设备总量', value: totals.devices, sub: `在库可用 ${totals.available} 台`, icon: <VideoCameraOutlined />, color: '#2563eb', link: '/equipment/devices' },
-    { label: '借出中', value: totals.borrowed, sub: `待审批 ${totals.pending_borrows} 条`, icon: <SwapOutlined />, color: '#0ea5e9', link: '/equipment/borrows' },
+    { label: '借出中', value: totals.borrowed, sub: `待审批 ${totals.pendingBorrows} 条`, icon: <SwapOutlined />, color: '#0ea5e9', link: '/equipment/borrows' },
     { label: '逾期未还', value: totals.overdue, sub: '请及时催收归还', icon: <ExclamationCircleOutlined />, color: '#dc2626', link: '/equipment/borrows' },
     { label: '维修中 / 待修', value: totals.repair, sub: `未结工单 ${totals.repairing} 条`, icon: <ToolOutlined />, color: '#d97706', link: '/equipment/repairs' },
   ]
@@ -149,7 +149,7 @@ export default function EquipmentDashboardPage() {
         </Col>
         <Col xs={24} lg={9}>
           <Card title="在用设备分类分布">
-            {data && data.category_dist.length > 0 ? (
+            {data && data.categoryDist.length > 0 ? (
               <EChart option={pieOption} height={280} />
             ) : (
               <Empty description="暂无分类数据" style={{ padding: '72px 0' }} />
@@ -172,15 +172,15 @@ export default function EquipmentDashboardPage() {
               rowKey="id"
               size="small"
               pagination={false}
-              dataSource={data?.overdue_list ?? []}
+              dataSource={data?.overdueList ?? []}
               locale={{ emptyText: <Empty description="当前无逾期记录" /> }}
               columns={[
-                { title: '设备', render: (_, r) => `${r.device_code} ${r.device_name}` },
-                { title: '借用人', dataIndex: 'borrower_name', width: 90 },
-                { title: '应还日期', dataIndex: 'expected_return_date', width: 110 },
+                { title: '设备', render: (_, r) => `${r.deviceCode} ${r.deviceName}` },
+                { title: '借用人', dataIndex: 'applicantName', width: 90 },
+                { title: '应还日期', dataIndex: 'expectedReturnDate', width: 110 },
                 {
                   title: '逾期',
-                  dataIndex: 'overdue_days',
+                  dataIndex: 'overdueDays',
                   width: 85,
                   render: (d: number) => <Tag color="red" bordered={false}>逾期 {d} 天</Tag>,
                 },
@@ -195,14 +195,14 @@ export default function EquipmentDashboardPage() {
                 rowKey="id"
                 size="small"
                 pagination={false}
-                dataSource={data?.recent_logs ?? []}
+                dataSource={data?.recentLogs ?? []}
                 locale={{ emptyText: <Empty description="暂无动态" /> }}
                 columns={[
-                  { title: '操作人', dataIndex: 'display_name', width: 90, render: (v, r) => v || r.username },
+                  { title: '操作人', dataIndex: 'displayName', width: 90, render: (v, r) => v || r.username },
                   { title: '摘要', dataIndex: 'summary', ellipsis: true },
                   {
                     title: '时间',
-                    dataIndex: 'created_at',
+                    dataIndex: 'createdAt',
                     width: 110,
                     render: (v: string) => (v ? v.slice(5, 16).replace('T', ' ') : '-'),
                   },
@@ -213,15 +213,15 @@ export default function EquipmentDashboardPage() {
                 rowKey="id"
                 size="small"
                 pagination={false}
-                dataSource={data?.recent_borrows ?? []}
+                dataSource={data?.recentBorrows ?? []}
                 locale={{ emptyText: <Empty description="暂无借还记录" /> }}
                 columns={[
-                  { title: '设备', render: (_, r) => `${r.device_code} ${r.device_name}` },
-                  { title: '应还日期', dataIndex: 'expected_return_date', width: 110 },
+                  { title: '设备', render: (_, r) => `${r.deviceCode} ${r.deviceName}` },
+                  { title: '应还日期', dataIndex: 'expectedReturnDate', width: 110 },
                   {
                     title: '状态',
                     width: 100,
-                    render: (_, r) => <BorrowStatusTag status={r.status} overdue={r.is_overdue} />,
+                    render: (_, r) => <BorrowStatusTag status={r.status} overdue={r.overdue} />,
                   },
                 ]}
               />

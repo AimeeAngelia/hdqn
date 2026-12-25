@@ -8,11 +8,11 @@ import type { EventItem } from '../../types/ledger'
 
 interface FormValues {
   name: string
-  event_date: Dayjs
+  eventDate: Dayjs
   location?: string
   chief?: string
-  host_camera?: string
-  side_camera?: string
+  hostCamera?: string
+  sideCamera?: string
   copywriter?: string
   typesetter?: string
   editor?: string
@@ -38,11 +38,11 @@ export default function EventDrawer({ open, event, people, onClose, onSaved }: P
     if (event) {
       form.setFieldsValue({
         name: event.name,
-        event_date: dayjs(event.event_date),
+        eventDate: dayjs(event.eventDate),
         location: event.location ?? undefined,
         chief: event.chief ?? undefined,
-        host_camera: event.host_camera ?? undefined,
-        side_camera: event.side_camera ?? undefined,
+        hostCamera: event.hostCamera ?? undefined,
+        sideCamera: event.sideCamera ?? undefined,
         copywriter: event.copywriter ?? undefined,
         typesetter: event.typesetter ?? undefined,
         editor: event.editor ?? undefined,
@@ -51,7 +51,7 @@ export default function EventDrawer({ open, event, people, onClose, onSaved }: P
       })
     } else {
       form.resetFields()
-      form.setFieldsValue({ event_date: dayjs() })
+      form.setFieldsValue({ eventDate: dayjs() })
     }
   }, [open, event, form])
 
@@ -67,11 +67,11 @@ export default function EventDrawer({ open, event, people, onClose, onSaved }: P
     try {
       const payload = {
         name: values.name,
-        event_date: values.event_date.format('YYYY-MM-DD'),
+        eventDate: values.eventDate.format('YYYY-MM-DD'),
         location: values.location || null,
         chief: values.chief || null,
-        host_camera: values.host_camera || null,
-        side_camera: values.side_camera || null,
+        hostCamera: values.hostCamera || null,
+        sideCamera: values.sideCamera || null,
         copywriter: values.copywriter || null,
         typesetter: values.typesetter || null,
         editor: values.editor || null,
@@ -124,7 +124,7 @@ export default function EventDrawer({ open, event, people, onClose, onSaved }: P
             <Input placeholder="请输入大型活动名称" maxLength={100} showCount />
           </Form.Item>
           <Form.Item
-            name="event_date"
+            name="eventDate"
             label="活动时间"
             rules={[{ required: true, message: '请选择活动时间' }]}
           >
@@ -145,7 +145,7 @@ export default function EventDrawer({ open, event, people, onClose, onSaved }: P
 
         <div>
           <div className="event-section-title">拍摄人员 · 彩排拍摄</div>
-          <Form.Item name="host_camera" label="主机位">
+          <Form.Item name="hostCamera" label="主机位">
             <AutoComplete
               options={peopleOptions}
               allowClear
@@ -153,7 +153,7 @@ export default function EventDrawer({ open, event, people, onClose, onSaved }: P
               filterOption={(input, option) => String(option?.value ?? '').includes(input)}
             />
           </Form.Item>
-          <Form.Item name="side_camera" label="侧机位">
+          <Form.Item name="sideCamera" label="侧机位">
             <AutoComplete
               options={peopleOptions}
               allowClear
