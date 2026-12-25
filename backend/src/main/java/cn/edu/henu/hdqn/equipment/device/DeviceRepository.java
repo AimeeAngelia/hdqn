@@ -6,7 +6,6 @@ import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.sql.Timestamp;
 import java.sql.Types;
 import java.time.LocalDate;
@@ -121,7 +120,7 @@ public class DeviceRepository {
             (code, name, model, spec, category_id, location_id, status, owner, purchase_date,
              price, supplier, note, created_at, updated_at)
           VALUES (?, ?, ?, ?, ?, ?, 'available', ?, ?, ?, ?, ?, ?, ?)
-          """, Statement.RETURN_GENERATED_KEYS);
+          """, new String[] {"id"});
       ps.setString(1, code);
       ps.setString(2, name);
       ps.setString(3, model);

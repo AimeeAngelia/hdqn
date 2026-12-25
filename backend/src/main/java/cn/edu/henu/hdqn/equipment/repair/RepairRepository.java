@@ -4,7 +4,6 @@ import cn.edu.henu.hdqn.common.PageResponse;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -92,7 +91,7 @@ public class RepairRepository {
       PreparedStatement ps = connection.prepareStatement("""
           INSERT INTO equipment_repairs (device_id, reporter_id, description, status, created_at)
           VALUES (?, ?, ?, 'pending', ?)
-          """, Statement.RETURN_GENERATED_KEYS);
+          """, new String[] {"id"});
       ps.setLong(1, deviceId);
       ps.setLong(2, reporterId);
       ps.setString(3, description);

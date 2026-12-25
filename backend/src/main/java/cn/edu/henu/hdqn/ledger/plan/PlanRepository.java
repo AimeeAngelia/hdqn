@@ -4,7 +4,6 @@ import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.sql.Timestamp;
 import java.sql.Types;
 import java.time.LocalDate;
@@ -160,7 +159,7 @@ public class PlanRepository {
           INSERT INTO ledger_plans
             (planned_date, title, planned_typesetter, category, remark, owner_id, created_at, updated_at)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-          """, Statement.RETURN_GENERATED_KEYS);
+          """, new String[] {"id"});
       ps.setDate(1, Date.valueOf(plannedDate));
       ps.setString(2, title);
       ps.setString(3, plannedTypesetter);

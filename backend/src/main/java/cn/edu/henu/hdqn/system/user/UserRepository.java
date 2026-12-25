@@ -4,7 +4,6 @@ import cn.edu.henu.hdqn.security.AuthUser;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.sql.Timestamp;
 import java.sql.Types;
 import java.time.LocalDateTime;
@@ -103,7 +102,7 @@ public class UserRepository {
           INSERT INTO users
             (username, display_name, password_hash, role, department_id, phone, active, created_at, updated_at)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-          """, Statement.RETURN_GENERATED_KEYS);
+          """, new String[] {"id"});
       ps.setString(1, username);
       ps.setString(2, displayName);
       ps.setString(3, passwordHash);

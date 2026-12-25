@@ -70,6 +70,20 @@
     </dependency>
   </dependencies>
 
+  <profiles>
+    <!-- 本地免 MySQL 快速预览：mvn -Pdev -DskipTests package && java -jar target/hdqn-platform.jar --spring.profiles.active=dev -->
+    <profile>
+      <id>dev</id>
+      <dependencies>
+        <dependency>
+          <groupId>com.h2database</groupId>
+          <artifactId>h2</artifactId>
+          <scope>runtime</scope>
+        </dependency>
+      </dependencies>
+    </profile>
+  </profiles>
+
   <build>
     <finalName>hdqn-platform</finalName>
     <plugins>

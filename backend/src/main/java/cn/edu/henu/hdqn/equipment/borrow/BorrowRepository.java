@@ -6,7 +6,6 @@ import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.sql.Timestamp;
 import java.sql.Types;
 import java.time.LocalDate;
@@ -146,7 +145,7 @@ public class BorrowRepository {
             (device_id, applicant_id, department_id, purpose, borrow_date,
              expected_return_date, status, approver_id, note, created_at)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-          """, Statement.RETURN_GENERATED_KEYS);
+          """, new String[] {"id"});
       ps.setLong(1, deviceId);
       ps.setLong(2, applicantId);
       if (departmentId == null) {

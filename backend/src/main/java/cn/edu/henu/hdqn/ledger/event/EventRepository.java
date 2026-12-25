@@ -5,7 +5,6 @@ import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.sql.Timestamp;
 import java.sql.Types;
 import java.time.LocalDateTime;
@@ -99,7 +98,7 @@ public class EventRepository {
             (name, event_date, location, chief, host_camera, side_camera, copywriter,
              typesetter, editor, duty, remark, owner_id, created_at, updated_at)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-          """, Statement.RETURN_GENERATED_KEYS);
+          """, new String[] {"id"});
       ps.setString(1, input.name());
       ps.setDate(2, Date.valueOf(input.eventDate()));
       ps.setString(3, input.location());

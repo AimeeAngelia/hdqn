@@ -2,7 +2,6 @@ package cn.edu.henu.hdqn.system.dict;
 
 import cn.edu.henu.hdqn.common.ApiException;
 import java.sql.PreparedStatement;
-import java.sql.Statement;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -85,7 +84,7 @@ public class DictRepository {
     jdbc.update(connection -> {
       PreparedStatement ps = connection.prepareStatement(
           "INSERT INTO " + table + " (name, created_at) VALUES (?, ?)",
-          Statement.RETURN_GENERATED_KEYS);
+          new String[] {"id"});
       ps.setString(1, name);
       ps.setTimestamp(2, Timestamp.valueOf(now));
       return ps;
