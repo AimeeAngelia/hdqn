@@ -71,7 +71,7 @@
   </dependencies>
 
   <profiles>
-    <!-- 本地免 MySQL 快速预览：mvn -Pdev -DskipTests package && java -jar target/hdqn-platform.jar --spring.profiles.active=dev -->
+    <!-- 本地免 MySQL 快速预览：使用 -Pdev 打包并以 dev profile 启动 -->
     <profile>
       <id>dev</id>
       <dependencies>
