@@ -6,22 +6,27 @@
 
 ## 一、在线安装包从哪里拉取？
 
-- **默认源码与脚本来源**：Gitee 仓库 `https://gitee.com/yhaijr/hdqn`（分支 `main`），支持通过环境变量自定义镜像或预构建地址：
-  - `HDQN_REPO_URL`：替换 Git 仓库地址（例如内网 GitLab 或带只读令牌的私有仓库地址）
-  - `HDQN_REPO_BRANCH`：指定分支（默认 `main`）
-  - `HDQN_RELEASE_TARBALL`：直接下载预构建好的 `.tar.gz` 发布包（低配服务器免现场 Maven/npm 编译，20 秒内完成）
+- **默认安装包来源**：GitHub 公开仓库 [`https://github.com/AimeeAngelia/hdqn`](https://github.com/AimeeAngelia/hdqn) 的 [GitHub Releases](https://github.com/AimeeAngelia/hdqn/releases)（`install.sh` 与 `hdqn update` 均默认拉取预构建包，内置国内下载加速代理 `ghfast.top` / `gh-proxy.com` 自动回退），同时支持通过环境变量自定义来源：
+  - `HDQN_GITHUB_REPO`：替换为自定义 GitHub 仓库（默认 `AimeeAngelia/hdqn`）
+  - `HDQN_RELEASE_VERSION`：指定发布标签版本（默认 `latest`）
+  - `HDQN_RELEASE_TARBALL`：直接下载自定义 `.tar.gz` 发布包（低配服务器免现场 Maven/npm 编译）
+  - `HDQN_REPO_URL` / `HDQN_REPO_BRANCH`：源码回退模式使用的 Git 仓库与分支（仅当清空 `HDQN_GITHUB_REPO` 时启用）
+- **一键在线安装命令**：
+  ```bash
+  bash <(curl -fsSL https://ghfast.top/https://github.com/AimeeAngelia/hdqn/releases/latest/download/hdqn-online-install.sh)
+  ```
 - **国内构建加速**：
   - 安装 Docker 时默认调用 `https://get.docker.com | sh -s -- --mirror Aliyun`（失败自动回退官方源）；
-  - Docker 内前端依赖走 `https://registry.npmmirror.com`，后端 Maven 依赖走 `https://maven.aliyun.com/repository/public`。
+  - 若自行源码构建 Docker 镜像，前端依赖走 `https://registry.npmmirror.com`，后端 Maven 依赖走 `https://maven.aliyun.com/repository/public`。
 
-> **重要提示（Gitee 与 GitHub Releases 对比）**：
-> - 实测 Gitee 仓库设为私有或触发 raw 防盗链限制时，直接 `curl https://gitee.com/yhaijr/hdqn/raw/main/install.sh` 会返回 `HTTP 403`，且 Gitee 免费版对大体积附件发布支持有限。
-> - **推荐使用 GitHub Releases 自动发布**（仓库已内置 `.github/workflows/release.yml`）：推送到 GitHub 后只需打一个标签（如 `git tag v2.0.0 && git push --tags`），GitHub Actions 会自动构建并上传：
->   - `hdqn-online-install.sh`（在线模式安装脚本，内置国内下载加速代理 `ghfast.top` / `gh-proxy.com` 自动回退）
+> **Release 发布说明（GitHub Releases）**：
+> - 仓库已内置 `.github/workflows/release.yml`：每次推送版本标签（如 `git tag v2.0.0 && git push github v2.0.0`）时，GitHub Actions 会自动在 `ubuntu-22.04` 环境完成测试、打包并上传：
+>   - `hdqn-online-install.sh`（在线模式安装脚本，内置 `HDQN_GITHUB_REPO=AimeeAngelia/hdqn` 与国内加速代理回退）
 >   - `hdqn-release-linux-amd64.tar.gz`（在线模式对应的预构建运行包，服务器免编译 20 秒装完）
->   - `hdqn-offline-2.0.0-linux-amd64.tar.gz`（离线完整包，**内嵌 Linux x64 便携 Temurin JRE 17**，配合 `systemd + SQLite` 零依赖即装即用）
+>   - `hdqn-offline-2.0.0-linux-amd64.tar.gz`（离线完整包，**内嵌 Linux x64 便携 Temurin JRE 17**，POSIX 原生打包，配合 `systemd + SQLite` 零依赖即装即用）
 >   - `SHA256SUMS.txt`
-> - 如暂时不推送 GitHub，也可用 `pwsh tools/build-release-packages.ps1` 或 `bash tools/build-release-packages.sh --with-jre` 在本地直接生成以上全套安装包到 `dist-release/`。
+> - 离线包直下（`v2.0.0`）：[国内加速下载](https://ghfast.top/https://github.com/AimeeAngelia/hdqn/releases/download/v2.0.0/hdqn-offline-2.0.0-linux-amd64.tar.gz) · [备用镜像](https://gh-proxy.com/https://github.com/AimeeAngelia/hdqn/releases/download/v2.0.0/hdqn-offline-2.0.0-linux-amd64.tar.gz) · [GitHub 直连](https://github.com/AimeeAngelia/hdqn/releases/download/v2.0.0/hdqn-offline-2.0.0-linux-amd64.tar.gz)
+> - 如需在本地构建全套安装包，可执行 `bash tools/build-release-packages.sh --with-jre` 或 `pwsh tools/build-release-packages.ps1 -WithJre`。
 
 ---
 
@@ -160,7 +165,7 @@
 | `4` / `hdqn status` | 查看运行模式、数据库类型、专用用户、容器/服务状态与健康检查 |
 | `5` / `hdqn logs` | 实时查看最近 120 行日志 |
 | `6` / `hdqn config` | 交互修改 Web 端口、监听地址、Cookie 策略与 JVM 内存并自动生效 |
-| `7` / `hdqn update` | **更新前自动备份** → 拉取最新代码 → 重建并重启验收 |
+| `7` / `hdqn update` | **更新前自动备份** → 从 GitHub Release 拉取预构建包 → 平滑升级重启（免编译） |
 | `8` / `hdqn update-offline` | 从新的离线 `.tar.gz` 安装包平滑升级（自动加载新镜像包） |
 | `9` / `hdqn backup` | 导出 MySQL SQL（或 SQLite 单文件）+ 上传附件 + 数据目录压缩包 |
 | `10` / `hdqn restore` | 选择历史备份包一键还原并重启 |

@@ -17,8 +17,9 @@ DB_MODE="bundled"
 SERVICE_USER="hdqn"
 OFFLINE_BUNDLE="false"
 INSTALL_DIR="$ROOT_DIR"
-REPO_URL="https://gitee.com/yhaijr/hdqn.git"
+REPO_URL="https://github.com/AimeeAngelia/hdqn.git"
 REPO_BRANCH="main"
+GITHUB_REPO="AimeeAngelia/hdqn"
 HTTP_BIND="0.0.0.0"
 HTTP_PORT="80"
 
@@ -312,6 +313,50 @@ cmd_restore() {
 cmd_update() {
   info "更新前自动执行一次备份..."
   cmd_backup || warn "自动备份失败，请确认是否继续"
+
+  if [ -n "${GITHUB_REPO:-}" ]; then
+    local dl_url="https://github.com/${GITHUB_REPO}/releases/latest/download/hdqn-release-linux-amd64.tar.gz"
+    local tmpdir ok_dl src
+    tmpdir="$(mktemp -d)"
+    ok_dl=false
+    for prefix in "https://ghfast.top/" "https://gh-proxy.com/" ""; do
+      info "正在下载预构建发布包：${prefix}${dl_url}"
+      if curl -fL --connect-timeout 10 --max-time 300 "${prefix}${dl_url}" -o "$tmpdir/release.tar.gz"; then
+        ok_dl=true
+        break
+      fi
+      warn "该节点下载失败，尝试下一个镜像..."
+    done
+    if [ "$ok_dl" != true ]; then
+      err "下载预构建发布包失败：$dl_url"
+      rm -rf "$tmpdir"
+      return 1
+    fi
+    tar -xzf "$tmpdir/release.tar.gz" -C "$tmpdir"
+    src="$(find "$tmpdir" -maxdepth 2 -name hdqn-platform.jar -printf '%h\n' | head -n1)"
+    if [ -z "$src" ]; then
+      err "发布包内未找到 hdqn-platform.jar"
+      rm -rf "$tmpdir"
+      return 1
+    fi
+    $SUDO cp -a "$src/." "$INSTALL_DIR/"
+    rm -rf "$tmpdir"
+    $SUDO sed -i 's/\r$//' "$INSTALL_DIR/install.sh" "$INSTALL_DIR/deploy/scripts"/*.sh "$INSTALL_DIR/tools"/*.sh 2>/dev/null || true
+    $SUDO chmod +x "$INSTALL_DIR/install.sh" "$INSTALL_DIR/deploy/scripts"/*.sh "$INSTALL_DIR/tools"/*.sh 2>/dev/null || true
+    $SUDO ln -sf "$INSTALL_DIR/deploy/scripts/hdqn-cli.sh" /usr/local/bin/hdqn
+
+    if [ "$INSTALL_MODE" = "docker" ]; then
+      OFFLINE_BUNDLE="true"
+      [ -f "$CONF_FILE" ] && update_env_kv "$CONF_FILE" "OFFLINE_BUNDLE" "true"
+      compose_cmd up -d
+    else
+      $SUDO systemctl restart hdqn-platform.service
+    fi
+    ok "在线预构建更新完成！"
+    cmd_status
+    return 0
+  fi
+
   info "正在拉取最新代码 ($REPO_BRANCH)..."
   if [ -d "$INSTALL_DIR/.git" ]; then
     git -C "$INSTALL_DIR" fetch --depth 1 origin "$REPO_BRANCH"

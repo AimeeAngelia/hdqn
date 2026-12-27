@@ -4,8 +4,8 @@ set -euo pipefail
 # ==============================================================================
 #  HDQN 综合管理平台 · 交互式安装向导
 #  支持：
-#    1) 在线安装：bash <(curl -fsSL https://gitee.com/yhaijr/hdqn/raw/main/install.sh)
-#       （国内环境安装 Docker 自动使用阿里云镜像源；可选 HDQN_RELEASE_TARBALL 直下预构建包）
+#    1) 在线安装：bash <(curl -fsSL https://ghfast.top/https://github.com/AimeeAngelia/hdqn/releases/latest/download/hdqn-online-install.sh)
+#       （默认拉取 GitHub Release 预构建包并自动回退国内加速镜像；安装 Docker 使用阿里云镜像源）
 #    2) 离线安装：解压离线完整包后执行 bash install.sh
 #       （自动探测 offline-manifest.json、内置 JRE 17、离线 Docker .deb 与容器镜像）
 #    3) 自动创建专用系统用户（默认 hdqn），隔离运行与数据目录权限
@@ -13,9 +13,9 @@ set -euo pipefail
 #    5) 管理员账号密码、站点名称与默认外观全部在首次打开网页 /app/ 时设置
 # ==============================================================================
 
-REPO_URL="${HDQN_REPO_URL:-https://gitee.com/yhaijr/hdqn.git}"
+REPO_URL="${HDQN_REPO_URL:-https://github.com/AimeeAngelia/hdqn.git}"
 REPO_BRANCH="${HDQN_REPO_BRANCH:-main}"
-GITHUB_REPO="${HDQN_GITHUB_REPO:-}"
+GITHUB_REPO="${HDQN_GITHUB_REPO:-AimeeAngelia/hdqn}"
 RELEASE_VERSION="${HDQN_RELEASE_VERSION:-latest}"
 RELEASE_TARBALL="${HDQN_RELEASE_TARBALL:-}"
 INSTALL_DIR="${HDQN_INSTALL_DIR:-/opt/hdqn}"
@@ -288,7 +288,7 @@ prepare_files() {
     OFFLINE_BUNDLE=true
     [ -x "$INSTALL_DIR/runtime/jre17/bin/java" ] && HAS_BUNDLED_JRE=true
   else
-    info "正在从 Gitee 拉取最新版源码 ($REPO_BRANCH)..."
+    info "正在从 Git 仓库拉取最新版源码 ($REPO_BRANCH)..."
     command -v git >/dev/null 2>&1 || { $SUDO apt-get update -y && $SUDO apt-get install -y git curl tar ca-certificates; }
     if [ -d "$INSTALL_DIR/.git" ]; then
       $SUDO chown -R "$(id -u):$(id -g)" "$INSTALL_DIR" 2>/dev/null || true
@@ -502,6 +502,7 @@ OFFLINE_BUNDLE=${OFFLINE_BUNDLE}
 INSTALL_DIR=${INSTALL_DIR}
 REPO_URL=${REPO_URL}
 REPO_BRANCH=${REPO_BRANCH}
+GITHUB_REPO=${GITHUB_REPO}
 HTTP_BIND=${HTTP_BIND}
 HTTP_PORT=${HTTP_PORT}
 EOF

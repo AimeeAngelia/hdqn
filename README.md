@@ -22,21 +22,25 @@
 
 ## 快速上线（双安装包 + 交互式向导 + 网页初始化）
 
-### 方式一：在线一键安装（拉取最新版）
+### 方式一：在线一键安装（拉取 GitHub Release 预构建包，免编译）
 
 ```bash
-bash <(curl -fsSL https://gitee.com/yhaijr/hdqn/raw/main/install.sh)
+bash <(curl -fsSL https://ghfast.top/https://github.com/AimeeAngelia/hdqn/releases/latest/download/hdqn-online-install.sh)
 ```
 
-### 方式二：离线完整版安装
+> 备用镜像：`https://gh-proxy.com/https://github.com/AimeeAngelia/hdqn/releases/latest/download/hdqn-online-install.sh`，海外服务器可直连 `https://github.com/AimeeAngelia/hdqn/releases/latest/download/hdqn-online-install.sh`。
 
-先在构建机执行 `bash tools/build-offline-bundle.sh`（可加 `--with-jre` / `--with-docker-images` / `--full-offline` 构建全离线安装包，Windows 用 `pwsh tools/build-offline-bundle.ps1 -WithJre`）生成 `dist-release/hdqn-offline-2.0.0-linux-amd64.tar.gz`，上传到目标服务器解压后执行：
+### 方式二：离线完整版安装（内置 Linux x64 便携 JRE 17）
+
+直接从 [GitHub Releases](https://github.com/AimeeAngelia/hdqn/releases) 下载 `hdqn-offline-2.0.0-linux-amd64.tar.gz`（国内加速：`https://ghfast.top/https://github.com/AimeeAngelia/hdqn/releases/download/v2.0.0/hdqn-offline-2.0.0-linux-amd64.tar.gz`），上传到目标服务器解压后执行：
 
 ```bash
 tar -xzf hdqn-offline-2.0.0-linux-amd64.tar.gz
 cd hdqn-offline-2.0.0-linux-amd64
 bash install.sh
 ```
+
+> 如需自行本地打包（含全离线 Docker 镜像/`deb`），可在构建机执行 `bash tools/build-offline-bundle.sh --full-offline`（Windows 用 `pwsh tools/build-offline-bundle.ps1 -WithJre`）。
 
 安装向导支持 **安装前环境体检与缺失依赖智能引导、自动创建专用系统用户（默认 `hdqn`）、Docker / systemd 双运行模式、SQLite / 内置 MySQL 8 / 外部 MySQL 8 三数据库模式、JVM 内存自动推荐**；管理员账号密码、站点名称、默认外观与启用的子系统全部在**首次打开 `/app/` 的网页向导**中完成。安装完成后可在终端随时输入 **`hdqn`** 打开交互式运维管理菜单。
 

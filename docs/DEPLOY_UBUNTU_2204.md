@@ -6,11 +6,13 @@
 
 ---
 
-## 一、在线一键安装（推荐，自动拉取最新版）
+## 一、在线一键安装（推荐，拉取 GitHub Release 预构建包）
 
 ```bash
-bash <(curl -fsSL https://gitee.com/yhaijr/hdqn/raw/main/install.sh)
+bash <(curl -fsSL https://ghfast.top/https://github.com/AimeeAngelia/hdqn/releases/latest/download/hdqn-online-install.sh)
 ```
+
+> 备用镜像：`https://gh-proxy.com/https://github.com/AimeeAngelia/hdqn/releases/latest/download/hdqn-online-install.sh`；海外环境可直连 `https://github.com/AimeeAngelia/hdqn/releases/latest/download/hdqn-online-install.sh`。
 
 脚本会自动完成以下步骤：
 1. 选择运行方式：`1) Docker Compose（推荐）` 或 `2) systemd 裸机服务`；
@@ -25,7 +27,14 @@ bash <(curl -fsSL https://gitee.com/yhaijr/hdqn/raw/main/install.sh)
 
 ## 二、离线完整安装包（适合内网或受限网络）
 
-### 1. 在构建机生成离线包
+### 1. 直接下载官方 Release 离线包（推荐）
+
+前往 [GitHub Releases v2.0.0](https://github.com/AimeeAngelia/hdqn/releases/tag/v2.0.0) 下载 `hdqn-offline-2.0.0-linux-amd64.tar.gz`（内置 Linux x64 便携 Temurin JRE 17）：
+- 国内加速：`https://ghfast.top/https://github.com/AimeeAngelia/hdqn/releases/download/v2.0.0/hdqn-offline-2.0.0-linux-amd64.tar.gz`
+- 备用镜像：`https://gh-proxy.com/https://github.com/AimeeAngelia/hdqn/releases/download/v2.0.0/hdqn-offline-2.0.0-linux-amd64.tar.gz`
+- 直连下载：`https://github.com/AimeeAngelia/hdqn/releases/download/v2.0.0/hdqn-offline-2.0.0-linux-amd64.tar.gz`
+
+### 2. 或在构建机自行生成全离线包
 
 - Linux / macOS（支持加 `--with-docker-images` 一并导出 `mysql:8.0`、`eclipse-temurin:17-jre-alpine`、`nginx:1.27-alpine` 实现 100% 断网 Docker 部署）：
   ```bash
@@ -62,7 +71,7 @@ bash install.sh
 | `hdqn status` | 查看运行模式、容器/服务状态与健康检查 |
 | `hdqn logs` | 查看实时运行日志 |
 | `hdqn config` | 修改端口、监听地址、Cookie 策略、JVM 内存并生效 |
-| `hdqn update` | 自动备份后从 Gitee 拉取最新版重建升级 |
+| `hdqn update` | 自动备份后从 GitHub Release 拉取预构建包平滑升级（免编译） |
 | `hdqn update-offline` | 从新的离线 `.tar.gz` 安装包升级 |
 | `hdqn backup` | 导出数据库 SQL + 上传附件 + 数据目录为压缩包 |
 | `hdqn restore` | 从历史备份包一键恢复 |
