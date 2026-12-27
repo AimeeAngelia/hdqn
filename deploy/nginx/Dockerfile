@@ -1,8 +1,9 @@
 # syntax=docker/dockerfile:1.7
 FROM node:22-alpine AS web-builder
+ARG NPM_REGISTRY=https://registry.npmmirror.com
 WORKDIR /web
 COPY frontend/package.json frontend/package-lock.json* ./
-RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
+RUN npm config set registry "${NPM_REGISTRY}" && if [ -f package-lock.json ]; then npm ci; else npm install; fi
 COPY frontend/ ./
 RUN npm run build
 

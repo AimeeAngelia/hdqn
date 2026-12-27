@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1.7
 FROM maven:3.9-eclipse-temurin-17-alpine AS builder
 WORKDIR /build
+RUN mkdir -p /root/.m2 && printf '<settings><mirrors><mirror><id>aliyun</id><mirrorOf>*</mirrorOf><name>Aliyun</name><url>https://maven.aliyun.com/repository/public</url></mirror></mirrors></settings>\n' > /root/.m2/settings.xml
 COPY pom.xml ./
 RUN mvn -B -q dependency:go-offline
 COPY src ./src

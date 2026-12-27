@@ -67,6 +67,7 @@ fi
 
 if [ "$RUN_WIZARD" = true ]; then
   if [ "$NON_INTERACTIVE" = true ]; then
+    HTTP_BIND="${HTTP_BIND:-0.0.0.0}"
     HTTP_PORT="${HTTP_PORT:-80}"
     APP_PASSWORD="${APP_PASSWORD:-$(rand_pass)}"
     GENERATED_ADMIN_PASS="$APP_PASSWORD"
@@ -86,6 +87,7 @@ if [ "$RUN_WIZARD" = true ]; then
     echo "【1/4】Web 访问端口 (HTTP_PORT)"
     echo "  说明：浏览器访问平台的端口。80 端口空闲直接回车；如已被其他站点/宝塔/Nginx 占用，可填 8080 或 18080。"
     read -r -p "  请输入端口 [默认 80]: " INPUT_PORT
+    HTTP_BIND="${HTTP_BIND:-0.0.0.0}"
     HTTP_PORT="${INPUT_PORT:-80}"
     if ! [[ "$HTTP_PORT" =~ ^[0-9]+$ ]] || [ "$HTTP_PORT" -lt 1 ] || [ "$HTTP_PORT" -gt 65535 ]; then
       echo "❌ 端口号无效：$HTTP_PORT"
@@ -146,6 +148,7 @@ if [ "$RUN_WIZARD" = true ]; then
 
   cat > "$ENV_FILE" <<EOF
 # 由 deploy/scripts/deploy-ubuntu.sh 自动生成（内网密钥请勿提交到 Git）
+HTTP_BIND=${HTTP_BIND:-0.0.0.0}
 HTTP_PORT=${HTTP_PORT}
 APP_TZ=Asia/Shanghai
 
@@ -171,15 +174,25 @@ fi
 # 读取端口供健康检查与提示使用
 # shellcheck disable=SC1090
 source "$ENV_FILE"
+CHECK_HOST="${HTTP_BIND:-127.0.0.1}"
+if [ "$CHECK_HOST" = "0.0.0.0" ] || [ "$CHECK_HOST" = "::" ]; then
+  CHECK_HOST="127.0.0.1"
+fi
 CHECK_PORT="${HTTP_PORT:-80}"
 
+if docker info >/dev/null 2>&1; then
+  DOCKER_CMD=(docker)
+else
+  DOCKER_CMD=(sudo docker)
+fi
+
 cd "$DEPLOY_DIR"
-docker compose --env-file "$ENV_FILE" up -d --build
-docker compose --env-file "$ENV_FILE" ps
+"${DOCKER_CMD[@]}" compose --env-file "$ENV_FILE" up -d --build
+"${DOCKER_CMD[@]}" compose --env-file "$ENV_FILE" ps
 
 echo "==> 等待后端健康检查就绪..."
-for _ in $(seq 1 40); do
-  if curl -fsS "http://127.0.0.1:${CHECK_PORT}/api/v1/health" | grep -q '"UP"'; then
+for _ in $(seq 1 45); do
+  if curl -fsS "http://${CHECK_HOST}:${CHECK_PORT}/api/v1/health" | grep -q '"UP"'; then
     echo ""
     echo "============================================================"
     echo "  ✅ HDQN 综合管理平台部署成功！"
@@ -192,12 +205,12 @@ for _ in $(seq 1 40); do
     else
       echo "  初始口令：你刚刚填写或原有 .env 中的 APP_PASSWORD（仅首次空库有效）"
     fi
-    echo "  冒烟验收：bash deploy/scripts/api-smoke.sh http://127.0.0.1:${CHECK_PORT} admin '<口令>'"
+    echo "  冒烟验收：bash deploy/scripts/api-smoke.sh http://${CHECK_HOST}:${CHECK_PORT} admin '<口令>'"
     echo "============================================================"
     exit 0
   fi
   sleep 2
 done
 
-echo "❌ 等待健康检查超时，请执行：docker compose --env-file $ENV_FILE logs backend"
+echo "❌ 等待健康检查超时，请执行：${DOCKER_CMD[*]} compose --env-file $ENV_FILE logs backend"
 exit 1
