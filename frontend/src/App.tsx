@@ -233,8 +233,16 @@ function Shell() {
           placement="left"
           width={268}
           closable={false}
-          className="app-mobile-drawer"
-          styles={{ body: { padding: 0, display: 'flex', flexDirection: 'column', height: '100%' } }}
+          rootClassName="app-mobile-drawer"
+          styles={{
+            body: { padding: 0, display: 'flex', flexDirection: 'column', height: '100%' },
+            content: {
+              background:
+                resolved === 'dark'
+                  ? 'linear-gradient(180deg, #070e1a 0%, #0a1426 58%, #060b16 100%)'
+                  : 'linear-gradient(180deg, #0b1a33 0%, #0e2140 58%, #0a1729 100%)',
+            },
+          }}
         >
           <div className="app-mobile-drawer-inner">{renderSidebarContent(true)}</div>
         </Drawer>

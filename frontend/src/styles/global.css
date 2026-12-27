@@ -181,6 +181,12 @@ body {
   color: #fde68a;
 }
 
+.role-banner.role-manager {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.3);
+  color: #a7f3d0;
+}
+
 .role-banner.role-user {
   background: rgba(56, 189, 248, 0.1);
   border-color: rgba(56, 189, 248, 0.24);
@@ -1449,7 +1455,8 @@ body {
   cursor: pointer;
 }
 
-.app-mobile-drawer .ant-drawer-content {
+.app-mobile-drawer .ant-drawer-content,
+.app-mobile-drawer-inner {
   background: linear-gradient(180deg, #0b1a33 0%, #0e2140 58%, #0a1729 100%) !important;
 }
 
@@ -1756,6 +1763,11 @@ body {
 [data-theme='dark'] .app-sider {
   background: linear-gradient(180deg, #070e1a 0%, #0a1426 58%, #060b16 100%) !important;
   border-right: 1px solid #1e293b;
+}
+
+[data-theme='dark'] .app-mobile-drawer .ant-drawer-content,
+[data-theme='dark'] .app-mobile-drawer-inner {
+  background: linear-gradient(180deg, #070e1a 0%, #0a1426 58%, #060b16 100%) !important;
 }
 
 [data-theme='dark'] .app-mobile-header {
