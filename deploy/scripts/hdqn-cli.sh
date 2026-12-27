@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # ==============================================================================
-#  hdqn — HDQN 综合管理平台便利管理 CLI（仿 3x-ui 菜单体验）
+#  hdqn — HDQN 综合管理平台交互式运维管理控制台
 #  安装位置：/usr/local/bin/hdqn -> /opt/hdqn/deploy/scripts/hdqn-cli.sh
 # ==============================================================================
 
@@ -14,6 +14,7 @@ BACKUP_DIR="$DEPLOY_DIR/backups"
 
 INSTALL_MODE="docker"
 DB_MODE="bundled"
+SERVICE_USER="hdqn"
 OFFLINE_BUNDLE="false"
 INSTALL_DIR="$ROOT_DIR"
 REPO_URL="https://gitee.com/yhaijr/hdqn.git"
@@ -51,7 +52,9 @@ compose_cmd() {
   if [ "${OFFLINE_BUNDLE:-false}" = "true" ] && [ -f "$INSTALL_DIR/deploy/docker-compose.offline.yml" ]; then
     args=(-f "$INSTALL_DIR/deploy/docker-compose.offline.yml")
   fi
-  if [ "${DB_MODE:-bundled}" = "external" ] && [ -f "$INSTALL_DIR/deploy/docker-compose.external-db.yml" ]; then
+  if [ "${DB_MODE:-bundled}" = "sqlite" ] && [ -f "$INSTALL_DIR/deploy/docker-compose.sqlite.yml" ]; then
+    args+=(-f "$INSTALL_DIR/deploy/docker-compose.sqlite.yml")
+  elif [ "${DB_MODE:-bundled}" = "external" ] && [ -f "$INSTALL_DIR/deploy/docker-compose.external-db.yml" ]; then
     args+=(-f "$INSTALL_DIR/deploy/docker-compose.external-db.yml")
   fi
   if docker info >/dev/null 2>&1; then
@@ -100,6 +103,15 @@ service_state() {
   fi
 }
 
+update_env_kv() {
+  local file="$1" key="$2" value="$3"
+  if $SUDO grep -q "^${key}=" "$file" 2>/dev/null; then
+    $SUDO sed -i "s|^${key}=.*|${key}=${value}|" "$file"
+  else
+    echo "${key}=${value}" | $SUDO tee -a "$file" >/dev/null
+  fi
+}
+
 cmd_start() {
   info "正在启动 HDQN 服务 ($INSTALL_MODE)..."
   if [ "$INSTALL_MODE" = "docker" ]; then
@@ -132,7 +144,7 @@ cmd_restart() {
 
 cmd_status() {
   load_env
-  echo -e "${BOLD}运行模式：${NC}${INSTALL_MODE}（数据库：${DB_MODE}）"
+  echo -e "${BOLD}运行模式：${NC}${INSTALL_MODE}   |   ${BOLD}数据库：${NC}${DB_MODE}   |   ${BOLD}运行用户：${NC}${SERVICE_USER:-hdqn}"
   echo -e "${BOLD}监听地址：${NC}${HTTP_BIND:-0.0.0.0}:${HTTP_PORT:-80}"
   if [ "$INSTALL_MODE" = "docker" ]; then
     compose_cmd ps
@@ -140,9 +152,8 @@ cmd_status() {
     systemctl status hdqn-platform.service --no-pager || true
   fi
   echo ""
-  local h
+  local h resp
   h="$(check_host)"
-  local resp
   resp="$(curl -fsS --max-time 5 "http://${h}:${HTTP_PORT:-80}/api/v1/health" 2>/dev/null || true)"
   if echo "$resp" | grep -q '"UP"'; then
     ok "健康检查正常：$resp"
@@ -156,15 +167,6 @@ cmd_logs() {
     compose_cmd logs -f --tail=120 backend nginx
   else
     $SUDO journalctl -u hdqn-platform.service -f -n 120
-  fi
-}
-
-update_env_kv() {
-  local file="$1" key="$2" value="$3"
-  if $SUDO grep -q "^${key}=" "$file" 2>/dev/null; then
-    $SUDO sed -i "s|^${key}=.*|${key}=${value}|" "$file"
-  else
-    echo "${key}=${value}" | $SUDO tee -a "$file" >/dev/null
   fi
 }
 
@@ -202,31 +204,39 @@ cmd_config() {
 cmd_backup() {
   load_env
   $SUDO mkdir -p "$BACKUP_DIR"
-  local stamp out_sql out_tar
+  local stamp out_tar tmp_stage
   stamp="$(date +%Y%m%d-%H%M%S)"
-  out_sql="$BACKUP_DIR/hdqn-db-${stamp}.sql"
   out_tar="$BACKUP_DIR/hdqn-backup-${stamp}.tar.gz"
-
-  info "正在导出 MySQL 数据库..."
-  if [ "$INSTALL_MODE" = "docker" ] && [ "$DB_MODE" = "bundled" ]; then
-    $SUDO docker exec hdqn-mysql mysqldump -u"${DB_USER:-hdqn}" -p"${DB_PASSWORD}" \
-      --single-transaction --routines --triggers "${DB_NAME:-hdqn}" > "$out_sql"
-  else
-    mysqldump -h"${DB_HOST:-127.0.0.1}" -P"${DB_PORT:-3306}" -u"${DB_USER:-hdqn}" -p"${DB_PASSWORD}" \
-      --single-transaction --routines --triggers "${DB_NAME:-hdqn}" > "$out_sql"
-  fi
-
-  local tmp_stage
   tmp_stage="$(mktemp -d)"
-  mv "$out_sql" "$tmp_stage/database.sql"
-  if [ "$INSTALL_MODE" = "docker" ]; then
-    $SUDO docker cp hdqn-backend:/app/uploads "$tmp_stage/uploads" 2>/dev/null || mkdir -p "$tmp_stage/uploads"
-    $SUDO docker cp hdqn-backend:/app/data "$tmp_stage/data" 2>/dev/null || mkdir -p "$tmp_stage/data"
+
+  if [ "$DB_MODE" = "sqlite" ]; then
+    info "正在备份 SQLite 单文件数据库与附件..."
+    if [ "$INSTALL_MODE" = "docker" ]; then
+      $SUDO docker cp hdqn-backend:/app/data "$tmp_stage/data" 2>/dev/null || mkdir -p "$tmp_stage/data"
+      $SUDO docker cp hdqn-backend:/app/uploads "$tmp_stage/uploads" 2>/dev/null || mkdir -p "$tmp_stage/uploads"
+    else
+      $SUDO cp -a "$INSTALL_DIR/data" "$tmp_stage/data" 2>/dev/null || mkdir -p "$tmp_stage/data"
+      $SUDO cp -a "$INSTALL_DIR/uploads" "$tmp_stage/uploads" 2>/dev/null || mkdir -p "$tmp_stage/uploads"
+    fi
   else
-    $SUDO cp -a "$INSTALL_DIR/uploads" "$tmp_stage/uploads" 2>/dev/null || mkdir -p "$tmp_stage/uploads"
-    $SUDO cp -a "$INSTALL_DIR/data" "$tmp_stage/data" 2>/dev/null || mkdir -p "$tmp_stage/data"
+    info "正在导出 MySQL 数据库..."
+    if [ "$INSTALL_MODE" = "docker" ] && [ "$DB_MODE" = "bundled" ]; then
+      $SUDO docker exec hdqn-mysql mysqldump -u"${DB_USER:-hdqn}" -p"${DB_PASSWORD}" \
+        --single-transaction --routines --triggers "${DB_NAME:-hdqn}" > "$tmp_stage/database.sql"
+    else
+      mysqldump -h"${DB_HOST:-127.0.0.1}" -P"${DB_PORT:-3306}" -u"${DB_USER:-hdqn}" -p"${DB_PASSWORD}" \
+        --single-transaction --routines --triggers "${DB_NAME:-hdqn}" > "$tmp_stage/database.sql"
+    fi
+    if [ "$INSTALL_MODE" = "docker" ]; then
+      $SUDO docker cp hdqn-backend:/app/uploads "$tmp_stage/uploads" 2>/dev/null || mkdir -p "$tmp_stage/uploads"
+      $SUDO docker cp hdqn-backend:/app/data "$tmp_stage/data" 2>/dev/null || mkdir -p "$tmp_stage/data"
+    else
+      $SUDO cp -a "$INSTALL_DIR/uploads" "$tmp_stage/uploads" 2>/dev/null || mkdir -p "$tmp_stage/uploads"
+      $SUDO cp -a "$INSTALL_DIR/data" "$tmp_stage/data" 2>/dev/null || mkdir -p "$tmp_stage/data"
+    fi
   fi
-  tar -czf "$out_tar" -C "$tmp_stage" .
+
+  $SUDO tar -czf "$out_tar" -C "$tmp_stage" .
   $SUDO rm -rf "$tmp_stage"
   ok "备份成功：$out_tar ($(du -h "$out_tar" | cut -f1))"
 }
@@ -238,7 +248,7 @@ cmd_restore() {
   echo ""
   read -r -p "请输入要恢复的备份文件完整路径: " target
   [ -f "$target" ] || { err "文件不存在：$target"; return 1; }
-  read -r -p "⚠️ 恢复将覆盖当前数据库数据，确认继续？[y/N]: " yn
+  read -r -p "⚠️ 恢复将覆盖当前数据，确认继续？[y/N]: " yn
   [[ "${yn:-N}" =~ ^[Yy]$ ]] || return 0
 
   local tmp_dir
@@ -251,8 +261,17 @@ cmd_restore() {
     tar -xzf "$target" -C "$tmp_dir"
   fi
 
-  if [ -f "$tmp_dir/database.sql" ]; then
-    info "正在导入数据库..."
+  if [ -d "$tmp_dir/data" ]; then
+    if [ "$INSTALL_MODE" = "docker" ]; then
+      $SUDO docker cp "$tmp_dir/data/." hdqn-backend:/app/data/ 2>/dev/null || true
+    else
+      $SUDO cp -a "$tmp_dir/data/." "$INSTALL_DIR/data/"
+      $SUDO chown -R "${SERVICE_USER}:${SERVICE_USER}" "$INSTALL_DIR/data"
+    fi
+  fi
+
+  if [ -f "$tmp_dir/database.sql" ] && [ "$DB_MODE" != "sqlite" ]; then
+    info "正在导入 MySQL 数据库..."
     if [ "$INSTALL_MODE" = "docker" ] && [ "$DB_MODE" = "bundled" ]; then
       $SUDO docker exec -i hdqn-mysql mysql -u"${DB_USER:-hdqn}" -p"${DB_PASSWORD}" "${DB_NAME:-hdqn}" < "$tmp_dir/database.sql"
     else
@@ -265,7 +284,7 @@ cmd_restore() {
       $SUDO docker cp "$tmp_dir/uploads/." hdqn-backend:/app/uploads/ 2>/dev/null || true
     else
       $SUDO cp -a "$tmp_dir/uploads/." "$INSTALL_DIR/uploads/"
-      $SUDO chown -R hdqn:hdqn "$INSTALL_DIR/uploads"
+      $SUDO chown -R "${SERVICE_USER}:${SERVICE_USER}" "$INSTALL_DIR/uploads"
     fi
   fi
   rm -rf "$tmp_dir"
@@ -311,15 +330,15 @@ cmd_update_offline() {
   tmp_dir="$(mktemp -d)"
   tar -xzf "$pkg" -C "$tmp_dir"
   local src="$tmp_dir"
-  if [ ! -f "$src/offline-manifest.json" ]; then
-    src="$(find "$tmp_dir" -maxdepth 2 -name offline-manifest.json -printf '%h\n' | head -n1)"
-  fi
+  [ -f "$src/offline-manifest.json" ] || src="$(find "$tmp_dir" -maxdepth 2 -name offline-manifest.json -printf '%h\n' | head -n1)"
   [ -n "$src" ] && [ -f "$src/hdqn-platform.jar" ] || { err "无效的离线安装包"; rm -rf "$tmp_dir"; return 1; }
   $SUDO cp -a "$src/." "$INSTALL_DIR/"
   if [ "$INSTALL_MODE" = "docker" ]; then
-    [ -d "$src/images" ] && for tf in "$src/images"/*.tar "$src/images"/*.tar.gz; do
-      [ -f "$tf" ] && $SUDO docker load -i "$tf"
-    done
+    if [ -d "$src/images" ]; then
+      for tf in "$src/images"/*.tar "$src/images"/*.tar.gz; do
+        [ -f "$tf" ] && $SUDO docker load -i "$tf"
+      done
+    fi
     OFFLINE_BUNDLE="true"
     update_env_kv "$CONF_FILE" "OFFLINE_BUNDLE" "true"
     compose_cmd up -d
@@ -332,26 +351,45 @@ cmd_update_offline() {
 
 cmd_migrate_db() {
   load_env
-  echo -e "${BOLD}切换 / 迁移到新的 MySQL 8 数据库${NC}"
-  read -r -p "  目标主机: " t_host
+  echo -e "${BOLD}切换 / 迁移数据库（推荐优先在网页「系统设置与运维 → 数据库管理与切换」无依赖一键迁移）${NC}"
+  echo "  1) 切换到外部 MySQL 8 数据库"
+  echo "  2) 切换到 SQLite 单文件数据库"
+  read -r -p "请选择 [1/2]: " db_opt
+  if [ "$db_opt" = "2" ]; then
+    if [ "$INSTALL_MODE" = "docker" ]; then
+      update_env_kv "$ENV_FILE" "DB_URL" "jdbc:sqlite:/app/data/hdqn.db"
+      update_env_kv "$CONF_FILE" "DB_MODE" "sqlite"
+      DB_MODE="sqlite"
+      $SUDO docker exec hdqn-backend rm -f /app/data/db-override.properties 2>/dev/null || true
+      compose_cmd up -d
+    else
+      update_env_kv "$SYS_ENV" "DB_URL" "jdbc:sqlite:${INSTALL_DIR}/data/hdqn.db"
+      update_env_kv "$CONF_FILE" "DB_MODE" "sqlite"
+      DB_MODE="sqlite"
+      $SUDO rm -f "$INSTALL_DIR/data/db-override.properties"
+      $SUDO systemctl restart hdqn-platform.service
+    fi
+    ok "已切换至 SQLite 单文件库并重启（如需迁移旧数据请先用网页端导出 ZIP 备份再恢复）"
+    return 0
+  fi
+
+  read -r -p "  目标 MySQL 主机: " t_host
   read -r -p "  目标端口 [3306]: " t_port; t_port="${t_port:-3306}"
   read -r -p "  目标库名 [hdqn]: " t_db; t_db="${t_db:-hdqn}"
   read -r -p "  用户名: " t_user
   read -r -s -p "  密码: " t_pass; echo ""
-  read -r -p "  是否同时把当前数据迁移到新库？[Y/n]: " do_mig
+  read -r -p "  是否同时把当前 MySQL 数据迁移到新库？[Y/n]: " do_mig
 
   if ! command -v mysql >/dev/null 2>&1; then
-    warn "宿主机未安装 mysql-client，推荐直接进入网页「平台总控台 → 系统设置与运维 → 数据库管理与切换」无依赖一键迁移！"
+    warn "宿主机未安装 mysql-client，请在网页「平台总控台 → 系统设置与运维」执行无依赖迁移！"
     return 1
   fi
+  info "测试目标 MySQL 连接..."
+  mysql -h"$t_host" -P"$t_port" -u"$t_user" -p"$t_pass" -e "SELECT VERSION();" "$t_db" || { err "连接失败"; return 1; }
 
-  info "正在测试目标数据库连接..."
-  mysql -h"$t_host" -P"$t_port" -u"$t_user" -p"$t_pass" -e "SELECT VERSION();" "$t_db" || { err "目标数据库连接失败"; return 1; }
-
-  if [[ ! "${do_mig:-Y}" =~ ^[Nn]$ ]]; then
+  if [[ ! "${do_mig:-Y}" =~ ^[Nn]$ ]] && [ "$DB_MODE" != "sqlite" ]; then
     local dump_file
     dump_file="$(mktemp /tmp/hdqn-mig-XXXXXX.sql)"
-    info "正在导出当前数据库..."
     if [ "$INSTALL_MODE" = "docker" ] && [ "$DB_MODE" = "bundled" ]; then
       $SUDO docker exec hdqn-mysql mysqldump -u"${DB_USER:-hdqn}" -p"${DB_PASSWORD}" \
         --single-transaction --routines --triggers "${DB_NAME:-hdqn}" > "$dump_file"
@@ -359,13 +397,13 @@ cmd_migrate_db() {
       mysqldump -h"${DB_HOST:-127.0.0.1}" -P"${DB_PORT:-3306}" -u"${DB_USER:-hdqn}" -p"${DB_PASSWORD}" \
         --single-transaction --routines --triggers "${DB_NAME:-hdqn}" > "$dump_file"
     fi
-    info "正在导入至目标数据库..."
     mysql -h"$t_host" -P"$t_port" -u"$t_user" -p"$t_pass" "$t_db" < "$dump_file"
     rm -f "$dump_file"
-    ok "数据迁移成功"
+    ok "数据迁移完成"
   fi
 
   if [ "$INSTALL_MODE" = "docker" ]; then
+    update_env_kv "$ENV_FILE" "DB_URL" ""
     update_env_kv "$ENV_FILE" "DB_HOST" "$t_host"
     update_env_kv "$ENV_FILE" "DB_PORT" "$t_port"
     update_env_kv "$ENV_FILE" "DB_NAME" "$t_db"
@@ -376,11 +414,13 @@ cmd_migrate_db() {
     $SUDO docker exec hdqn-backend rm -f /app/data/db-override.properties 2>/dev/null || true
     compose_cmd up -d
   else
+    $SUDO sed -i '/^DB_URL=/d' "$SYS_ENV"
     update_env_kv "$SYS_ENV" "DB_HOST" "$t_host"
     update_env_kv "$SYS_ENV" "DB_PORT" "$t_port"
     update_env_kv "$SYS_ENV" "DB_NAME" "$t_db"
     update_env_kv "$SYS_ENV" "DB_USER" "$t_user"
     update_env_kv "$SYS_ENV" "DB_PASSWORD" "$t_pass"
+    update_env_kv "$CONF_FILE" "DB_MODE" "external"
     $SUDO rm -f "$INSTALL_DIR/data/db-override.properties"
     $SUDO systemctl restart hdqn-platform.service
   fi
@@ -395,63 +435,77 @@ cmd_migrate_server() {
   stage="$(mktemp -d)"
   $SUDO mkdir -p "$BACKUP_DIR"
 
-  info "正在打包完整服务器迁移包（数据库 + 上传附件 + 站点配置）..."
-  if [ "$INSTALL_MODE" = "docker" ] && [ "$DB_MODE" = "bundled" ]; then
-    $SUDO docker exec hdqn-mysql mysqldump -u"${DB_USER:-hdqn}" -p"${DB_PASSWORD}" \
-      --single-transaction --routines --triggers "${DB_NAME:-hdqn}" > "$stage/database.sql"
+  info "正在打包整机迁移包（数据库 + 上传附件 + 数据目录 + 配置）..."
+  if [ "$DB_MODE" != "sqlite" ]; then
+    if [ "$INSTALL_MODE" = "docker" ] && [ "$DB_MODE" = "bundled" ]; then
+      $SUDO docker exec hdqn-mysql mysqldump -u"${DB_USER:-hdqn}" -p"${DB_PASSWORD}" \
+        --single-transaction --routines --triggers "${DB_NAME:-hdqn}" > "$stage/database.sql"
+    else
+      mysqldump -h"${DB_HOST:-127.0.0.1}" -P"${DB_PORT:-3306}" -u"${DB_USER:-hdqn}" -p"${DB_PASSWORD}" \
+        --single-transaction --routines --triggers "${DB_NAME:-hdqn}" > "$stage/database.sql"
+    fi
+  fi
+  if [ "$INSTALL_MODE" = "docker" ]; then
     $SUDO docker cp hdqn-backend:/app/uploads "$stage/uploads" 2>/dev/null || mkdir -p "$stage/uploads"
     $SUDO docker cp hdqn-backend:/app/data "$stage/data" 2>/dev/null || mkdir -p "$stage/data"
-    cp "$ENV_FILE" "$stage/docker.env"
+    $SUDO cp "$ENV_FILE" "$stage/docker.env"
   else
-    mysqldump -h"${DB_HOST:-127.0.0.1}" -P"${DB_PORT:-3306}" -u"${DB_USER:-hdqn}" -p"${DB_PASSWORD}" \
-      --single-transaction --routines --triggers "${DB_NAME:-hdqn}" > "$stage/database.sql"
     $SUDO cp -a "$INSTALL_DIR/uploads" "$stage/uploads" 2>/dev/null || mkdir -p "$stage/uploads"
     $SUDO cp -a "$INSTALL_DIR/data" "$stage/data" 2>/dev/null || mkdir -p "$stage/data"
-    cp "$SYS_ENV" "$stage/systemd.env"
+    $SUDO cp "$SYS_ENV" "$stage/systemd.env"
   fi
-  [ -f "$CONF_FILE" ] && cp "$CONF_FILE" "$stage/install.conf"
-  echo "{\"createdAt\":\"$(date -Iseconds)\",\"sourceMode\":\"${INSTALL_MODE}\"}" > "$stage/migration-manifest.json"
-  tar -czf "$bundle" -C "$stage" .
+  [ -f "$CONF_FILE" ] && $SUDO cp "$CONF_FILE" "$stage/install.conf"
+  echo "{\"createdAt\":\"$(date -Iseconds)\",\"sourceMode\":\"${INSTALL_MODE}\",\"dbMode\":\"${DB_MODE}\"}" > "$stage/migration-manifest.json"
+  $SUDO tar -czf "$bundle" -C "$stage" .
   $SUDO rm -rf "$stage"
   ok "整机迁移包已生成：$bundle ($(du -h "$bundle" | cut -f1))"
 
   read -r -p "是否立即通过 SCP 发送到目标服务器？[y/N]: " send_yn
   if [[ "${send_yn:-N}" =~ ^[Yy]$ ]]; then
-    read -r -p "  目标 SSH 地址（如 root@1.2.3.4）: " target_ssh
+    read -r -p "  目标 SSH 地址（如 ubuntu@1.2.3.4）: " target_ssh
     read -r -p "  目标 SSH 端口 [22]: " target_port; target_port="${target_port:-22}"
     read -r -p "  目标路径 [/tmp/]: " target_path; target_path="${target_path:-/tmp/}"
     scp -P "$target_port" "$bundle" "${target_ssh}:${target_path}"
-    ok "发送完成！请在新服务器安装好 HDQN 后执行："
-    echo "    hdqn import-server ${target_path}$(basename "$bundle")"
+    ok "发送完成！请在新服务器安装 HDQN 后执行：hdqn import-server ${target_path}$(basename "$bundle")"
   else
-    echo "将此文件复制到新服务器并执行：hdqn import-server $(basename "$bundle")"
+    echo "复制至新服务器并执行：hdqn import-server $(basename "$bundle")"
   fi
 }
 
 cmd_import_server() {
   local bundle="${1:-}"
-  if [ -z "$bundle" ]; then
-    read -r -p "请输入迁移包 .tar.gz 路径: " bundle
-  fi
+  [ -z "$bundle" ] && read -r -p "请输入迁移包 .tar.gz 路径: " bundle
   [ -f "$bundle" ] || { err "文件不存在：$bundle"; return 1; }
   load_env
   local stage
   stage="$(mktemp -d)"
   tar -xzf "$bundle" -C "$stage"
-  [ -f "$stage/database.sql" ] || { err "无效迁移包：缺少 database.sql"; rm -rf "$stage"; return 1; }
 
-  info "正在导入数据库..."
-  if [ "$INSTALL_MODE" = "docker" ] && [ "$DB_MODE" = "bundled" ]; then
-    $SUDO docker exec -i hdqn-mysql mysql -u"${DB_USER:-hdqn}" -p"${DB_PASSWORD}" "${DB_NAME:-hdqn}" < "$stage/database.sql"
-    [ -d "$stage/uploads" ] && $SUDO docker cp "$stage/uploads/." hdqn-backend:/app/uploads/
-    [ -d "$stage/data" ] && $SUDO docker cp "$stage/data/." hdqn-backend:/app/data/
-    $SUDO docker exec hdqn-backend rm -f /app/data/db-override.properties 2>/dev/null || true
-  else
-    mysql -h"${DB_HOST:-127.0.0.1}" -P"${DB_PORT:-3306}" -u"${DB_USER:-hdqn}" -p"${DB_PASSWORD}" "${DB_NAME:-hdqn}" < "$stage/database.sql"
-    [ -d "$stage/uploads" ] && $SUDO cp -a "$stage/uploads/." "$INSTALL_DIR/uploads/"
-    [ -d "$stage/data" ] && $SUDO cp -a "$stage/data/." "$INSTALL_DIR/data/"
-    $SUDO rm -f "$INSTALL_DIR/data/db-override.properties"
-    $SUDO chown -R hdqn:hdqn "$INSTALL_DIR/uploads" "$INSTALL_DIR/data"
+  if [ -d "$stage/data" ]; then
+    if [ "$INSTALL_MODE" = "docker" ]; then
+      $SUDO docker cp "$stage/data/." hdqn-backend:/app/data/
+      $SUDO docker exec hdqn-backend rm -f /app/data/db-override.properties 2>/dev/null || true
+    else
+      $SUDO cp -a "$stage/data/." "$INSTALL_DIR/data/"
+      $SUDO rm -f "$INSTALL_DIR/data/db-override.properties"
+      $SUDO chown -R "${SERVICE_USER}:${SERVICE_USER}" "$INSTALL_DIR/data"
+    fi
+  fi
+  if [ -f "$stage/database.sql" ] && [ "$DB_MODE" != "sqlite" ]; then
+    info "正在导入 MySQL 数据库..."
+    if [ "$INSTALL_MODE" = "docker" ] && [ "$DB_MODE" = "bundled" ]; then
+      $SUDO docker exec -i hdqn-mysql mysql -u"${DB_USER:-hdqn}" -p"${DB_PASSWORD}" "${DB_NAME:-hdqn}" < "$stage/database.sql"
+    else
+      mysql -h"${DB_HOST:-127.0.0.1}" -P"${DB_PORT:-3306}" -u"${DB_USER:-hdqn}" -p"${DB_PASSWORD}" "${DB_NAME:-hdqn}" < "$stage/database.sql"
+    fi
+  fi
+  if [ -d "$stage/uploads" ]; then
+    if [ "$INSTALL_MODE" = "docker" ]; then
+      $SUDO docker cp "$stage/uploads/." hdqn-backend:/app/uploads/
+    else
+      $SUDO cp -a "$stage/uploads/." "$INSTALL_DIR/uploads/"
+      $SUDO chown -R "${SERVICE_USER}:${SERVICE_USER}" "$INSTALL_DIR/uploads"
+    fi
   fi
   rm -rf "$stage"
   cmd_restart
@@ -460,7 +514,7 @@ cmd_import_server() {
 
 cmd_reset_admin() {
   echo "  1) 清除网页端数据库覆盖配置（db-override.properties），重启恢复默认库"
-  echo "  2) 紧急重置指定管理员口令（使用新口令 BCrypt 哈希写入）"
+  echo "  2) 紧急重置指定管理员口令（自动适配 MySQL 与 SQLite）"
   read -r -p "请选择 [1/2]: " choice
   if [ "$choice" = "1" ]; then
     if [ "$INSTALL_MODE" = "docker" ]; then
@@ -481,14 +535,19 @@ cmd_reset_admin() {
     elif command -v python3 >/dev/null 2>&1 && python3 -c "import bcrypt" >/dev/null 2>&1; then
       hash="$(python3 -c "import bcrypt,sys; print(bcrypt.hashpw(sys.argv[1].encode(), bcrypt.gensalt()).decode())" "$newpass")"
     else
-      err "需要安装 apache2-utils（htpasswd）或 python3-bcrypt 才能在命令行生成 BCrypt 哈希"
+      err "需要安装 apache2-utils（htpasswd）或 python3-bcrypt 生成 BCrypt 哈希"
       return 1
     fi
-    local sql="UPDATE users SET password_hash='${hash}', active=1 WHERE username='${uname}';"
-    if [ "$INSTALL_MODE" = "docker" ] && [ "$DB_MODE" = "bundled" ]; then
-      $SUDO docker exec hdqn-mysql mysql -u"${DB_USER:-hdqn}" -p"${DB_PASSWORD}" "${DB_NAME:-hdqn}" -e "$sql"
+    if [ "$DB_MODE" = "sqlite" ]; then
+      local db_file="$INSTALL_DIR/data/hdqn.db"
+      python3 -c "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); c.execute('UPDATE users SET password_hash=?, active=1 WHERE username=?',(sys.argv[2],sys.argv[3])); c.commit(); c.close()" "$db_file" "$hash" "$uname"
     else
-      mysql -h"${DB_HOST:-127.0.0.1}" -P"${DB_PORT:-3306}" -u"${DB_USER:-hdqn}" -p"${DB_PASSWORD}" "${DB_NAME:-hdqn}" -e "$sql"
+      local sql="UPDATE users SET password_hash='${hash}', active=1 WHERE username='${uname}';"
+      if [ "$INSTALL_MODE" = "docker" ] && [ "$DB_MODE" = "bundled" ]; then
+        $SUDO docker exec hdqn-mysql mysql -u"${DB_USER:-hdqn}" -p"${DB_PASSWORD}" "${DB_NAME:-hdqn}" -e "$sql"
+      else
+        mysql -h"${DB_HOST:-127.0.0.1}" -P"${DB_PORT:-3306}" -u"${DB_USER:-hdqn}" -p"${DB_PASSWORD}" "${DB_NAME:-hdqn}" -e "$sql"
+      fi
     fi
     ok "已重置账号 $uname 的登录口令"
   fi
@@ -509,19 +568,20 @@ cmd_cron_backup() {
       (crontab -l 2>/dev/null | grep -v '/usr/local/bin/hdqn backup') | crontab - || true
       ok "已移除自动备份定时任务"
       ;;
-    3)
-      cmd_doctor
-      ;;
+    3) cmd_doctor ;;
   esac
 }
 
 cmd_doctor() {
   echo -e "${BOLD}=== HDQN 运行环境自检 ===${NC}"
+  id "${SERVICE_USER:-hdqn}" 2>/dev/null || warn "未检测到专用系统用户 ${SERVICE_USER:-hdqn}"
+  echo "--- 内存 ---"
   free -h || true
   echo "--- 磁盘 ---"
   df -h "$INSTALL_DIR" || true
-  echo "--- 端口 ---"
-  ss -tlnp 2>/dev/null | grep -E ":(80|443|${HTTP_PORT:-80}|3306)\b" || true
+  echo "--- 监听端口 ---"
+  ss -tln 2>/dev/null | grep -E ":(80|443|${HTTP_PORT:-80}|3306)\b" || true
+  echo "--- 服务健康 ---"
   cmd_status
 }
 
@@ -548,9 +608,9 @@ show_menu() {
   load_env
   clear 2>/dev/null || true
   echo -e "${BOLD}${BLUE}╔══════════════════════════════════════════════════════╗${NC}"
-  echo -e "${BOLD}${BLUE}║       HDQN 综合管理平台 · 便利管理控制台 (hdqn)      ║${NC}"
+  echo -e "${BOLD}${BLUE}║       HDQN 综合管理平台 · 运维管理控制台 (hdqn)      ║${NC}"
   echo -e "${BOLD}${BLUE}╚══════════════════════════════════════════════════════╝${NC}"
-  echo -e "  模式：${BOLD}${INSTALL_MODE}${NC} / DB：${BOLD}${DB_MODE}${NC} / 状态：$(service_state) / 端口：${BOLD}${HTTP_PORT:-80}${NC}"
+  echo -e "  模式：${BOLD}${INSTALL_MODE}${NC} / DB：${BOLD}${DB_MODE}${NC} / 用户：${BOLD}${SERVICE_USER:-hdqn}${NC} / 状态：$(service_state) / 端口：${BOLD}${HTTP_PORT:-80}${NC}"
   echo "  ──────────────────────────────────────────────────────"
   echo "   1. 启动服务                9. 立即备份数据库与附件"
   echo "   2. 停止服务               10. 从历史备份恢复数据"

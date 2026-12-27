@@ -11,6 +11,7 @@ import {
   Modal,
   Popconfirm,
   Row,
+  Segmented,
   Select,
   Space,
   Switch,
@@ -67,11 +68,11 @@ function formatUptime(sec: number): string {
 }
 
 const CLI_SNIPPETS = [
-  { label: '打开交互式管理面板（类似 x-ui）', cmd: 'hdqn' },
+  { label: '打开交互式运维管理菜单', cmd: 'hdqn' },
   { label: '查看服务状态与健康检查', cmd: 'hdqn status' },
   { label: '在线一键更新至最新版（自动备份）', cmd: 'hdqn update' },
   { label: '立即备份数据库与附件', cmd: 'hdqn backup' },
-  { label: '命令行交互切换 / 迁移数据库', cmd: 'hdqn migrate-db' },
+  { label: '命令行交互切换 / 迁移数据库（MySQL 8 / SQLite）', cmd: 'hdqn migrate-db' },
   { label: '整机打包并迁移到新服务器', cmd: 'hdqn migrate-server' },
   { label: '在新服务器导入迁移包', cmd: 'hdqn import-server <迁移包.tar.gz>' },
   { label: '紧急恢复默认数据库连接 / 重置管理员密码', cmd: 'hdqn reset-admin' },
@@ -93,6 +94,7 @@ export default function AdminSettingsPage() {
   const [restarting, setRestarting] = useState(false)
   const [settingsForm] = Form.useForm()
   const [dbForm] = Form.useForm<DbConfigInput>()
+  const dbType = Form.useWatch('dbType', dbForm) ?? 'mysql'
 
   const loadAll = useCallback(async () => {
     setLoading(true)
@@ -197,11 +199,15 @@ export default function AdminSettingsPage() {
 
   const handleSwitchDb = async () => {
     const vals = await dbForm.validateFields()
+    const targetDesc =
+      vals.dbType === 'sqlite'
+        ? `SQLite 本地文件 ${vals.sqlitePath}`
+        : `MySQL ${vals.host}:${vals.port}/${vals.dbName}`
     Modal.confirm({
       title: '确认切换目标数据库？',
       content: vals.migrateData
-        ? `系统将先在目标库 ${vals.host}:${vals.port}/${vals.dbName} 执行 Flyway 建表并迁移当前全部数据，随后写入 db-override.properties（重启后生效）。`
-        : `系统将直接把连接配置切换至 ${vals.host}:${vals.port}/${vals.dbName}（不迁移当前数据），重启后生效。`,
+        ? `系统将先在目标库 ${targetDesc} 执行 Flyway 建表并迁移当前全部数据，随后写入 db-override.properties（重启后生效）。`
+        : `系统将直接把连接配置切换至 ${targetDesc}（不迁移当前数据），重启后生效。`,
       okText: '确认切换',
       cancelText: '取消',
       onOk: async () => {
@@ -462,55 +468,91 @@ export default function AdminSettingsPage() {
                     </Descriptions>
                   )}
 
-                  <Card size="small" title="切换 / 迁移到外部 MySQL 8 数据库">
+                  <Card size="small" title="切换 / 迁移数据库（支持 MySQL 8 与 SQLite 双向互转）">
                     <Alert
                       type="info"
                       showIcon
                       style={{ marginBottom: 16 }}
-                      message="支持一键迁移全部 20 张表数据至目标 MySQL 8 库，并写入 db-override.properties（重启生效）。建议操作前先在「数据备份与恢复」中创建一个备份快照。"
+                      message="支持一键迁移全部 20 张表数据至目标 MySQL 8 或 SQLite 单文件数据库，并写入 db-override.properties（重启生效）。建议操作前先创建备份快照。"
                     />
                     <Form<DbConfigInput>
                       form={dbForm}
                       layout="vertical"
-                      initialValues={{ port: 3306, dbName: 'hdqn', useSsl: false, migrateData: true }}
+                      initialValues={{
+                        dbType: 'mysql',
+                        port: 3306,
+                        dbName: 'hdqn',
+                        useSsl: false,
+                        sqlitePath: '/app/data/hdqn.db',
+                        migrateData: true,
+                      }}
                     >
-                      <Row gutter={16}>
-                        <Col xs={24} sm={12} md={8}>
-                          <Form.Item name="host" label="目标主机地址" rules={[{ required: true }]}>
-                            <Input placeholder="例如 10.0.0.12 或 rm-xxx.mysql.rds.aliyuncs.com" />
-                          </Form.Item>
-                        </Col>
-                        <Col xs={12} sm={6} md={4}>
-                          <Form.Item name="port" label="端口" rules={[{ required: true }]}>
-                            <InputNumber min={1} max={65535} style={{ width: '100%' }} />
-                          </Form.Item>
-                        </Col>
-                        <Col xs={12} sm={6} md={6}>
-                          <Form.Item name="dbName" label="数据库名" rules={[{ required: true }]}>
-                            <Input placeholder="hdqn" />
-                          </Form.Item>
-                        </Col>
-                        <Col xs={24} sm={12} md={6}>
-                          <Form.Item name="username" label="用户名" rules={[{ required: true }]}>
-                            <Input placeholder="hdqn" />
-                          </Form.Item>
-                        </Col>
-                        <Col xs={24} sm={12} md={8}>
-                          <Form.Item name="password" label="密码" rules={[{ required: true }]}>
-                            <Input.Password placeholder="目标数据库密码" />
-                          </Form.Item>
-                        </Col>
-                        <Col xs={12} sm={6} md={4}>
-                          <Form.Item name="useSsl" label="启用 SSL" valuePropName="checked">
-                            <Switch />
-                          </Form.Item>
-                        </Col>
-                        <Col xs={12} sm={6} md={6}>
-                          <Form.Item name="migrateData" label="同时迁移当前全部数据" valuePropName="checked">
-                            <Switch defaultChecked />
-                          </Form.Item>
-                        </Col>
-                      </Row>
+                      <Form.Item name="dbType" label="目标数据库引擎">
+                        <Segmented
+                          options={[
+                            { label: 'MySQL 8（推荐多人并发）', value: 'mysql' },
+                            { label: 'SQLite（轻量单文件本地库）', value: 'sqlite' },
+                          ]}
+                        />
+                      </Form.Item>
+
+                      {dbType === 'sqlite' ? (
+                        <Row gutter={16}>
+                          <Col xs={24} sm={16} md={14}>
+                            <Form.Item
+                              name="sqlitePath"
+                              label="SQLite 数据库文件路径"
+                              rules={[{ required: true, message: '请填写 SQLite 文件路径' }]}
+                              extra={`容器模式建议保存在数据卷内（如 /app/data/hdqn.db）；裸机模式建议保存在 ${info?.runtime.dataDir || '/opt/hdqn/data'}/hdqn.db`}
+                            >
+                              <Input placeholder="/app/data/hdqn.db" />
+                            </Form.Item>
+                          </Col>
+                          <Col xs={24} sm={8} md={6}>
+                            <Form.Item name="migrateData" label="同时迁移当前全部数据" valuePropName="checked">
+                              <Switch defaultChecked />
+                            </Form.Item>
+                          </Col>
+                        </Row>
+                      ) : (
+                        <Row gutter={16}>
+                          <Col xs={24} sm={12} md={8}>
+                            <Form.Item name="host" label="目标主机地址" rules={[{ required: true }]}>
+                              <Input placeholder="例如 10.0.0.12 或 rm-xxx.mysql.rds.aliyuncs.com" />
+                            </Form.Item>
+                          </Col>
+                          <Col xs={12} sm={6} md={4}>
+                            <Form.Item name="port" label="端口" rules={[{ required: true }]}>
+                              <InputNumber min={1} max={65535} style={{ width: '100%' }} />
+                            </Form.Item>
+                          </Col>
+                          <Col xs={12} sm={6} md={6}>
+                            <Form.Item name="dbName" label="数据库名" rules={[{ required: true }]}>
+                              <Input placeholder="hdqn" />
+                            </Form.Item>
+                          </Col>
+                          <Col xs={24} sm={12} md={6}>
+                            <Form.Item name="username" label="用户名" rules={[{ required: true }]}>
+                              <Input placeholder="hdqn" />
+                            </Form.Item>
+                          </Col>
+                          <Col xs={24} sm={12} md={8}>
+                            <Form.Item name="password" label="密码" rules={[{ required: true }]}>
+                              <Input.Password placeholder="目标数据库密码" />
+                            </Form.Item>
+                          </Col>
+                          <Col xs={12} sm={6} md={4}>
+                            <Form.Item name="useSsl" label="启用 SSL" valuePropName="checked">
+                              <Switch />
+                            </Form.Item>
+                          </Col>
+                          <Col xs={12} sm={6} md={6}>
+                            <Form.Item name="migrateData" label="同时迁移当前全部数据" valuePropName="checked">
+                              <Switch defaultChecked />
+                            </Form.Item>
+                          </Col>
+                        </Row>
+                      )}
 
                       {dbTestResult && (
                         <Alert
@@ -733,7 +775,7 @@ export default function AdminSettingsPage() {
                     </Typography.Paragraph>
                   </Card>
 
-                  <Card size="small" title="方式二：服务器 hdqn 便利管理命令（类似 3x-ui）">
+                  <Card size="small" title="方式二：服务器 hdqn 运维管理命令">
                     <Space direction="vertical" style={{ width: '100%' }} size={8}>
                       {CLI_SNIPPETS.map((item) => (
                         <div

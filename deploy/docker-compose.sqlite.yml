@@ -1,0 +1,11 @@
+# SQLite 单文件数据库覆盖文件（与 deploy/docker-compose.yml 或 offline.yml 叠加使用，无需启动 MySQL 容器）
+services:
+  mysql:
+    profiles:
+      - bundled-db
+  backend:
+    depends_on: !reset []
+    environment:
+      DB_URL: ${DB_URL:-jdbc:sqlite:/app/data/hdqn.db}
+      DB_USER: ""
+      DB_PASSWORD: ""

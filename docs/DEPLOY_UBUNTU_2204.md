@@ -1,6 +1,8 @@
-# Ubuntu 22.04 部署与运维手册（双安装包 + `hdqn` 管理菜单）
+# Ubuntu 22.04 部署与运维手册（双安装包 + `hdqn` 运维管理菜单）
 
-平台提供仿 **3x-ui** 的极简安装与运维体验，支持 **在线一键安装包** 与 **离线完整安装包**，均可选 **Docker Compose** 或 **systemd 裸机单 JAR** 运行方式。
+平台提供极简的交互式安装与运维体验，支持 **在线一键安装包** 与 **离线完整安装包**，均可选 **Docker Compose** 或 **systemd 裸机单 JAR** 运行方式，支持 **SQLite / 内置 MySQL 8 / 外部 MySQL 8** 三种数据库模式，并在安装时自动创建专用系统运行用户（默认 `hdqn`）。
+
+> 含实拍截图的完整流程与命令说明请见：[docs/INSTALL_AND_CLI_GUIDE.md](./INSTALL_AND_CLI_GUIDE.md)。
 
 ---
 
@@ -50,7 +52,7 @@ bash install.sh
 
 ---
 
-## 三、`hdqn` 便利管理命令（仿 3x-ui）
+## 三、`hdqn` 运维管理菜单
 
 在服务器终端直接输入 **`hdqn`** 即可打开交互式管理菜单：
 

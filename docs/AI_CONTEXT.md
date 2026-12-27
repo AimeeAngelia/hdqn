@@ -8,7 +8,7 @@ Dense machine-oriented reference for LLMs and coding agents. For human prose, se
 - **Root Package**: `cn.edu.henu.hdqn` (`groupId=cn.edu.henu`, `artifactId=hdqn-platform`)
 - **Backend**: Spring Boot `3.5.16`, Java `17` target, `JdbcTemplate`, Flyway, `mysql-connector-j`, `spring-security-crypto` (`BCryptPasswordEncoder`), Maven Wrapper (`./mvnw`, `.\mvnw.cmd`, Maven `3.9.9`, `only-script`). H2 runtime ONLY under Maven profile `-Pdev`.
 - **Frontend**: `hdqn-platform-web`, **Vite 5 MPA** (`base: '/'`), React `18.3.1`, TypeScript `~5.6.3` (`strict: true`), React Router `6.28.0`, Ant Design `5.22.2`, ECharts `5.5.1`, `xlsx` `0.18.5`, ESLint `9` (`--max-warnings 0`).
-- **Database**: MySQL `8.0` (`utf8mb4` / `utf8mb4_0900_ai_ci`, `+08:00`); tests & `-Pdev` use H2 MySQL mode.
+- **Database**: MySQL `8.0` (`utf8mb4` / `utf8mb4_0900_ai_ci`, `+08:00`) OR SQLite (`org.xerial:sqlite-jdbc:3.49.1.0`, WAL + FK pragmas, `classpath:db/migration-sqlite`); tests use H2 MySQL mode + real SQLite (`SqliteIntegrationTest`).
 - **Target OS**: Ubuntu `22.04` LTS (Docker Compose primary via interactive `deploy/scripts/deploy-ubuntu.sh`; bare-metal `systemd` fallback).
 
 ## 2. Hard Invariants (NEVER Violate)
@@ -97,6 +97,6 @@ cd frontend && npm run typecheck && npm run lint && npm run build
 cd backend && ./mvnw -B test            # Windows: .\mvnw.cmd -B test
 bash tools/build-all.sh                 # Windows: pwsh tools/build-all.ps1
 bash tools/build-offline-bundle.sh      # Windows: pwsh tools/build-offline-bundle.ps1
-bash install.sh                         # 3x-ui style online/offline installer (Docker or systemd)
+bash install.sh                         # Interactive online/offline installer (Docker or systemd, SQLite or MySQL 8)
 hdqn                                    # Installed global management CLI (/usr/local/bin/hdqn)
 ```

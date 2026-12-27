@@ -367,11 +367,17 @@ public class DatabaseBackupService {
 
     long restoredRows = 0;
     try (Connection conn = dataSource.getConnection()) {
-      boolean isMysql = isMysql(conn);
+      String engine = detectEngine(conn);
+      boolean isSqliteEngine = isSqlite(engine);
+      if (isSqliteEngine) {
+        toggleForeignKeys(conn, engine, false);
+      }
       boolean originalAutoCommit = conn.getAutoCommit();
       conn.setAutoCommit(false);
       try {
-        toggleForeignKeys(conn, isMysql, false);
+        if (!isSqliteEngine) {
+          toggleForeignKeys(conn, engine, false);
+        }
         // Clear in reverse topological order
         for (int i = TABLE_ORDER.size() - 1; i >= 0; i--) {
           String table = TABLE_ORDER.get(i);
@@ -392,10 +398,12 @@ public class DatabaseBackupService {
           }
           restoredRows += importTable(conn, table, tableData);
           if (!TABLES_WITHOUT_NUMERIC_ID.contains(table)) {
-            resetAutoIncrement(conn, isMysql, table);
+            resetAutoIncrement(conn, engine, table);
           }
         }
-        toggleForeignKeys(conn, isMysql, true);
+        if (!isSqliteEngine) {
+          toggleForeignKeys(conn, engine, true);
+        }
         conn.commit();
       } catch (Exception e) {
         try {
@@ -403,10 +411,12 @@ public class DatabaseBackupService {
         } catch (SQLException ignored) {
           // ignore
         }
-        try {
-          toggleForeignKeys(conn, isMysql, true);
-        } catch (SQLException ignored) {
-          // ignore
+        if (!isSqliteEngine) {
+          try {
+            toggleForeignKeys(conn, engine, true);
+          } catch (SQLException ignored) {
+            // ignore
+          }
         }
         throw new IllegalStateException("恢复数据库失败，已自动回滚（安全备份：" + safety.filename() + "）：" + e.getMessage(), e);
       } finally {
@@ -414,6 +424,13 @@ public class DatabaseBackupService {
           conn.setAutoCommit(originalAutoCommit);
         } catch (SQLException ignored) {
           // ignore
+        }
+        if (isSqliteEngine) {
+          try {
+            toggleForeignKeys(conn, engine, true);
+          } catch (SQLException ignored) {
+            // ignore
+          }
         }
       }
     } catch (SQLException e) {
@@ -443,12 +460,18 @@ public class DatabaseBackupService {
   }
 
   public long copyAllTables(Connection source, Connection target) throws SQLException {
-    boolean targetMysql = isMysql(target);
+    String targetEngine = detectEngine(target);
+    boolean targetSqlite = isSqlite(targetEngine);
+    if (targetSqlite) {
+      toggleForeignKeys(target, targetEngine, false);
+    }
     boolean origAuto = target.getAutoCommit();
     target.setAutoCommit(false);
     long totalRows = 0;
     try {
-      toggleForeignKeys(target, targetMysql, false);
+      if (!targetSqlite) {
+        toggleForeignKeys(target, targetEngine, false);
+      }
       for (int i = TABLE_ORDER.size() - 1; i >= 0; i--) {
         String table = TABLE_ORDER.get(i);
         if (tableExists(target, table)) {
@@ -483,7 +506,20 @@ public class DatabaseBackupService {
             int batch = 0;
             while (rs.next()) {
               for (int i = 1; i <= cols; i++) {
-                ps.setObject(i, rs.getObject(i));
+                Object value = rs.getObject(i);
+                if (targetSqlite) {
+                  if (value instanceof Timestamp ts) {
+                    ps.setString(i, ts.toLocalDateTime().format(ISO_DT));
+                  } else if (value instanceof Date d) {
+                    ps.setString(i, d.toLocalDate().toString());
+                  } else if (value instanceof Boolean b) {
+                    ps.setInt(i, b ? 1 : 0);
+                  } else {
+                    ps.setObject(i, value);
+                  }
+                } else {
+                  ps.setObject(i, value);
+                }
               }
               ps.addBatch();
               batch++;
@@ -498,10 +534,12 @@ public class DatabaseBackupService {
           }
         }
         if (!TABLES_WITHOUT_NUMERIC_ID.contains(table)) {
-          resetAutoIncrement(target, targetMysql, table);
+          resetAutoIncrement(target, targetEngine, table);
         }
       }
-      toggleForeignKeys(target, targetMysql, true);
+      if (!targetSqlite) {
+        toggleForeignKeys(target, targetEngine, true);
+      }
       target.commit();
       return totalRows;
     } catch (Exception e) {
@@ -510,10 +548,12 @@ public class DatabaseBackupService {
       } catch (SQLException ignored) {
         // ignore
       }
-      try {
-        toggleForeignKeys(target, targetMysql, true);
-      } catch (SQLException ignored) {
-        // ignore
+      if (!targetSqlite) {
+        try {
+          toggleForeignKeys(target, targetEngine, true);
+        } catch (SQLException ignored) {
+          // ignore
+        }
       }
       if (e instanceof SQLException se) {
         throw se;
@@ -524,6 +564,13 @@ public class DatabaseBackupService {
         target.setAutoCommit(origAuto);
       } catch (SQLException ignored) {
         // ignore
+      }
+      if (targetSqlite) {
+        try {
+          toggleForeignKeys(target, targetEngine, true);
+        } catch (SQLException ignored) {
+          // ignore
+        }
       }
     }
   }
@@ -551,12 +598,13 @@ public class DatabaseBackupService {
 
   public boolean tableExists(Connection conn, String tableName) throws SQLException {
     DatabaseMetaData meta = conn.getMetaData();
-    try (ResultSet rs = meta.getTables(conn.getCatalog(), null, tableName, new String[]{"TABLE"})) {
+    String catalog = isSqlite(conn) ? null : conn.getCatalog();
+    try (ResultSet rs = meta.getTables(catalog, null, tableName, new String[]{"TABLE"})) {
       if (rs.next()) {
         return true;
       }
     }
-    try (ResultSet rs = meta.getTables(conn.getCatalog(), null, tableName.toUpperCase(), new String[]{"TABLE"})) {
+    try (ResultSet rs = meta.getTables(catalog, null, tableName.toUpperCase(), new String[]{"TABLE"})) {
       return rs.next();
     }
   }
@@ -567,7 +615,14 @@ public class DatabaseBackupService {
       if (product == null) {
         return "Unknown";
       }
-      return product.toLowerCase().contains("h2") ? "H2" : product;
+      String lower = product.toLowerCase();
+      if (lower.contains("sqlite")) {
+        return "SQLite";
+      }
+      if (lower.contains("h2")) {
+        return "H2";
+      }
+      return product;
     } catch (SQLException e) {
       return "Unknown";
     }
@@ -575,6 +630,14 @@ public class DatabaseBackupService {
 
   public boolean isMysql(Connection conn) {
     return detectEngine(conn).toLowerCase().contains("mysql");
+  }
+
+  public boolean isSqlite(Connection conn) {
+    return isSqlite(detectEngine(conn));
+  }
+
+  public boolean isSqlite(String engine) {
+    return engine != null && engine.toLowerCase().contains("sqlite");
   }
 
   private BackupItemView readBackupMeta(Path zip) {
@@ -735,17 +798,20 @@ public class DatabaseBackupService {
     return count;
   }
 
-  private void toggleForeignKeys(Connection conn, boolean isMysql, boolean enable) throws SQLException {
+  private void toggleForeignKeys(Connection conn, String engine, boolean enable) throws SQLException {
+    String lower = engine == null ? "" : engine.toLowerCase();
     try (Statement st = conn.createStatement()) {
-      if (isMysql) {
+      if (lower.contains("mysql")) {
         st.execute("SET FOREIGN_KEY_CHECKS = " + (enable ? "1" : "0"));
+      } else if (lower.contains("sqlite")) {
+        st.execute("PRAGMA foreign_keys = " + (enable ? "ON" : "OFF"));
       } else {
         st.execute("SET REFERENTIAL_INTEGRITY " + (enable ? "TRUE" : "FALSE"));
       }
     }
   }
 
-  private void resetAutoIncrement(Connection conn, boolean isMysql, String table) throws SQLException {
+  private void resetAutoIncrement(Connection conn, String engine, String table) throws SQLException {
     long maxId = 0;
     try (Statement st = conn.createStatement();
         ResultSet rs = st.executeQuery("SELECT COALESCE(MAX(id), 0) FROM " + table)) {
@@ -753,12 +819,25 @@ public class DatabaseBackupService {
         maxId = rs.getLong(1);
       }
     }
-    long next = maxId + 1;
+    String lower = engine == null ? "" : engine.toLowerCase();
     try (Statement st = conn.createStatement()) {
-      if (isMysql) {
-        st.execute("ALTER TABLE " + table + " AUTO_INCREMENT = " + next);
+      if (lower.contains("mysql")) {
+        st.execute("ALTER TABLE " + table + " AUTO_INCREMENT = " + (maxId + 1));
+      } else if (lower.contains("sqlite")) {
+        try (PreparedStatement upd = conn.prepareStatement("UPDATE sqlite_sequence SET seq = ? WHERE name = ?")) {
+          upd.setLong(1, maxId);
+          upd.setString(2, table);
+          int affected = upd.executeUpdate();
+          if (affected == 0) {
+            try (PreparedStatement ins = conn.prepareStatement("INSERT INTO sqlite_sequence (name, seq) VALUES (?, ?)")) {
+              ins.setString(1, table);
+              ins.setLong(2, maxId);
+              ins.executeUpdate();
+            }
+          }
+        }
       } else {
-        st.execute("ALTER TABLE " + table + " ALTER COLUMN id RESTART WITH " + next);
+        st.execute("ALTER TABLE " + table + " ALTER COLUMN id RESTART WITH " + (maxId + 1));
       }
     } catch (SQLException e) {
       log.debug("重置表 {} 自增序列失败：{}", table, e.getMessage());

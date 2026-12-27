@@ -1,9 +1,5 @@
 package cn.edu.henu.hdqn.system.ops;
 
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 
@@ -53,15 +49,19 @@ public final class SystemOpsDtos {
   }
 
   public record DbConfigInput(
-      @NotBlank(message = "请填写数据库地址") @Size(max = 128) String host,
-      @Min(1) @Max(65535) int port,
-      @NotBlank(message = "请填写数据库名称")
-      @Pattern(regexp = "^[a-zA-Z0-9_$-]{1,64}$", message = "数据库名称格式无效")
+      String dbType,
+      String host,
+      Integer port,
       String dbName,
-      @NotBlank(message = "请填写数据库用户名") @Size(max = 64) String username,
-      @NotBlank(message = "请填写数据库密码") @Size(max = 256) String password,
+      String username,
+      String password,
       boolean useSsl,
+      String sqlitePath,
       boolean migrateData) {
+
+    public boolean isSqlite() {
+      return dbType != null && "sqlite".equalsIgnoreCase(dbType.trim());
+    }
   }
 
   public record DbTestResultView(

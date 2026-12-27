@@ -91,12 +91,14 @@ export interface SystemOpsInfo {
 }
 
 export interface DbConfigInput {
-  host: string
-  port: number
-  dbName: string
-  username: string
-  password: string
-  useSsl: boolean
+  dbType: 'mysql' | 'sqlite'
+  host?: string
+  port?: number
+  dbName?: string
+  username?: string
+  password?: string
+  useSsl?: boolean
+  sqlitePath?: string
   migrateData: boolean
 }
 
