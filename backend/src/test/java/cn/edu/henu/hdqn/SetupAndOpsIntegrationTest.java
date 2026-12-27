@@ -149,5 +149,43 @@ class SetupAndOpsIntegrationTest {
                 "migrateData", false))))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.reachable").value(false));
+
+    // 10. Semester calendar & expiration reminder + on/off toggle
+    mvc.perform(put("/api/v1/system/ops/semester")
+            .cookie(adminCookie)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(mapper.writeValueAsString(Map.of(
+                "semesterName", "2024-2025学年第一学期",
+                "startDate", "2024-09-02",
+                "totalWeeks", 18,
+                "reminderEnabled", true,
+                "reminderLeadDays", 7))))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.state").value("expired"))
+        .andExpect(jsonPath("$.data.shouldRemind").value(true));
+
+    mvc.perform(put("/api/v1/system/ops/semester/reminder")
+            .cookie(adminCookie)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"enabled\":false}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.reminderEnabled").value(false))
+        .andExpect(jsonPath("$.data.shouldRemind").value(false));
+
+    String activeStart = java.time.LocalDate.now().minusDays(10).toString();
+    mvc.perform(put("/api/v1/system/ops/semester")
+            .cookie(adminCookie)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(mapper.writeValueAsString(Map.of(
+                "semesterName", "当前测试学期",
+                "startDate", activeStart,
+                "totalWeeks", 18,
+                "reminderEnabled", true,
+                "reminderLeadDays", 7))))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.state").value("active"))
+        .andExpect(jsonPath("$.data.currentWeek").value(2))
+        .andExpect(jsonPath("$.data.currentWeekLabel").value("第2周"))
+        .andExpect(jsonPath("$.data.shouldRemind").value(false));
   }
 }

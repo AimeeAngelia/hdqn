@@ -1,7 +1,9 @@
 import { useState } from 'react'
+import dayjs, { type Dayjs } from 'dayjs'
 import {
   Button,
   Checkbox,
+  DatePicker,
   Form,
   Input,
   InputNumber,
@@ -40,6 +42,10 @@ interface SetupFormValues {
   createInitialIssue: boolean
   initialWeekLabel: string
   initialDateRange: string
+  semesterName?: string
+  semesterStartDate?: Dayjs
+  semesterTotalWeeks?: number
+  semesterReminderEnabled?: boolean
   sessionDays: number
   cookieSecure: 'auto' | 'always' | 'never'
 }
@@ -96,8 +102,12 @@ export default function SetupWizardPage({
         enabledSystems: v.enabledSystems,
         seedDefaultDicts: Boolean(v.seedDefaultDicts),
         createInitialIssue: Boolean(v.createInitialIssue),
-        initialWeekLabel: v.initialWeekLabel?.trim() || '第1周',
+        initialWeekLabel: v.initialWeekLabel?.trim() || '',
         initialDateRange: v.initialDateRange?.trim() || '',
+        semesterName: v.semesterName?.trim() || undefined,
+        semesterStartDate: v.semesterStartDate ? dayjs(v.semesterStartDate).format('YYYY-MM-DD') : undefined,
+        semesterTotalWeeks: v.semesterTotalWeeks || 18,
+        semesterReminderEnabled: v.semesterReminderEnabled ?? true,
       })
       if (!localStorage.getItem('hdqn_theme')) {
         setMode(v.defaultTheme)
@@ -175,6 +185,9 @@ export default function SetupWizardPage({
               createInitialIssue: true,
               initialWeekLabel: '第1周',
               initialDateRange: '',
+              semesterName: `${dayjs().year()}-${dayjs().year() + 1}学年第一学期`,
+              semesterTotalWeeks: 18,
+              semesterReminderEnabled: true,
               sessionDays: 7,
               cookieSecure: 'auto',
             }}
@@ -292,13 +305,28 @@ export default function SetupWizardPage({
               {createInitialIssue && (
                 <Space style={{ display: 'flex', width: '100%' }} align="start">
                   <Form.Item name="initialWeekLabel" label="期次周次" style={{ flex: 1 }}>
-                    <Input placeholder="例如 第1周" />
+                    <Input placeholder="留空按校历自动计算" />
                   </Form.Item>
                   <Form.Item name="initialDateRange" label="日期范围（可选）" style={{ flex: 1 }}>
                     <Input placeholder="例如 3.1—3.7" />
                   </Form.Item>
                 </Space>
               )}
+
+              <Form.Item name="semesterName" label="当前学期名称（可选，后续可在总控台调整）">
+                <Input placeholder="例如 2026-2027学年第一学期" />
+              </Form.Item>
+              <Space style={{ display: 'flex', width: '100%' }} align="start" wrap>
+                <Form.Item name="semesterStartDate" label="开学第一周日期" style={{ flex: 1, minWidth: 150 }}>
+                  <DatePicker style={{ width: '100%' }} format="YYYY-MM-DD" />
+                </Form.Item>
+                <Form.Item name="semesterTotalWeeks" label="本学期周数" style={{ width: 120 }}>
+                  <InputNumber min={1} max={30} style={{ width: '100%' }} addonAfter="周" />
+                </Form.Item>
+                <Form.Item name="semesterReminderEnabled" label="到期提醒" valuePropName="checked">
+                  <Switch checkedChildren="开启" unCheckedChildren="关闭" />
+                </Form.Item>
+              </Space>
 
               <Space style={{ display: 'flex', width: '100%' }} align="start">
                 <Form.Item name="sessionDays" label="登录态保持天数" style={{ flex: 1 }}>

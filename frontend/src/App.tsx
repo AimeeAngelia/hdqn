@@ -1,6 +1,6 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { Drawer, Dropdown, Layout, Menu, Spin } from 'antd'
+import { Alert, Button, Drawer, Dropdown, Layout, Menu, Space, Spin, message } from 'antd'
 import {
   DownOutlined,
   HomeOutlined,
@@ -19,7 +19,7 @@ import { AuthProvider, useAuth, type AuthContextValue } from './context/AuthCont
 import { useTheme } from './context/ThemeContext'
 import { useIsMobile } from './hooks/useIsMobile'
 import type { Role, SystemCode, User } from './types/common'
-import type { SetupStatus } from './types/ops'
+import type { SemesterStatus, SetupStatus } from './types/ops'
 import LoginPage from './pages/auth/LoginPage'
 import SetupWizardPage from './pages/setup/SetupWizardPage'
 import ChangePasswordModal from './components/common/ChangePasswordModal'
@@ -55,6 +55,34 @@ function Shell() {
   const [collapsed, setCollapsed] = useState(false)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [passwordOpen, setPasswordOpen] = useState(false)
+  const [semester, setSemester] = useState<SemesterStatus | null>(null)
+  const [semesterDismissed, setSemesterDismissed] = useState(false)
+
+  useEffect(() => {
+    if (!isSuperAdmin) return
+    const loadSemester = () => {
+      opsApi
+        .getSemester()
+        .then((res) => {
+          setSemester(res)
+          setSemesterDismissed(false)
+        })
+        .catch(() => null)
+    }
+    loadSemester()
+    window.addEventListener('hdqn:semester-updated', loadSemester)
+    return () => window.removeEventListener('hdqn:semester-updated', loadSemester)
+  }, [isSuperAdmin])
+
+  const disableSemesterReminder = async () => {
+    try {
+      const updated = await opsApi.toggleSemesterReminder(false)
+      setSemester(updated)
+      message.success('已关闭学期到期提醒，可随时在「系统设置与运维 → 学期校历与提醒」重新开启')
+    } catch (err) {
+      message.error((err as Error).message || '关闭提醒失败')
+    }
+  }
 
   const fallbackSystem = accessibleSystems[0] ?? 'ledger'
   const pathSystem: SystemCode = detectSystemFromPath(location.pathname, fallbackSystem)
@@ -290,6 +318,30 @@ function Shell() {
           </header>
         )}
         <Content className="app-content">
+          {isSuperAdmin && semester?.shouldRemind && !semesterDismissed && (
+            <Alert
+              type={semester.state === 'expired' ? 'error' : 'warning'}
+              showIcon
+              closable
+              onClose={() => setSemesterDismissed(true)}
+              style={{ margin: isMobile ? '12px 12px 0' : '14px 28px 0', borderRadius: 12 }}
+              message={semester.reminderMessage}
+              action={
+                <Space size="small" wrap>
+                  <Button
+                    size="small"
+                    type="primary"
+                    onClick={() => navigate('/admin/settings?tab=semester')}
+                  >
+                    去设置新学期
+                  </Button>
+                  <Button size="small" onClick={disableSemesterReminder}>
+                    关闭提醒
+                  </Button>
+                </Space>
+              }
+            />
+          )}
           <ErrorBoundary resetKey={location.pathname}>
             <Suspense fallback={<PageLoading />}>
               <Routes>

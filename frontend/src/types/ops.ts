@@ -26,6 +26,37 @@ export interface SetupCompleteInput {
   createInitialIssue: boolean
   initialWeekLabel?: string
   initialDateRange?: string
+  semesterName?: string
+  semesterStartDate?: string
+  semesterTotalWeeks?: number
+  semesterReminderEnabled?: boolean
+}
+
+export type SemesterState = 'unconfigured' | 'upcoming' | 'active' | 'expiring' | 'expired'
+
+export interface SemesterStatus {
+  semesterName: string
+  startDate: string
+  totalWeeks: number
+  endDate: string
+  reminderEnabled: boolean
+  reminderLeadDays: number
+  state: SemesterState
+  currentWeek: number | null
+  currentWeekLabel: string
+  currentWeekRange: string
+  daysRemaining: number
+  daysUntilStart: number
+  shouldRemind: boolean
+  reminderMessage: string
+}
+
+export interface SemesterUpdateInput {
+  semesterName: string
+  startDate: string
+  totalWeeks: number
+  reminderEnabled: boolean
+  reminderLeadDays: number
 }
 
 export interface SiteSettings {

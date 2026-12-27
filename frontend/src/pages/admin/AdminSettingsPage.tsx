@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import dayjs from 'dayjs'
 import {
   Alert,
   Button,
   Card,
   Col,
+  DatePicker,
   Descriptions,
   Form,
   Input,
@@ -23,6 +26,7 @@ import {
   message,
 } from 'antd'
 import {
+  CalendarOutlined,
   CloudDownloadOutlined,
   CloudUploadOutlined,
   CopyOutlined,
@@ -41,6 +45,7 @@ import type {
   BackupItem,
   DbConfigInput,
   DbTestResult,
+  SemesterStatus,
   SiteSettings,
   SystemOpsInfo,
   TableCount,
@@ -79,11 +84,15 @@ const CLI_SNIPPETS = [
 ]
 
 export default function AdminSettingsPage() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const activeTab = searchParams.get('tab') || 'settings'
   const [info, setInfo] = useState<SystemOpsInfo | null>(null)
   const [settings, setSettings] = useState<SiteSettings | null>(null)
+  const [semester, setSemester] = useState<SemesterStatus | null>(null)
   const [backups, setBackups] = useState<BackupItem[]>([])
   const [loading, setLoading] = useState(true)
   const [savingSettings, setSavingSettings] = useState(false)
+  const [savingSemester, setSavingSemester] = useState(false)
   const [testingDb, setTestingDb] = useState(false)
   const [switchingDb, setSwitchingDb] = useState(false)
   const [dbTestResult, setDbTestResult] = useState<DbTestResult | null>(null)
@@ -93,16 +102,23 @@ export default function AdminSettingsPage() {
   const [restoringFile, setRestoringFile] = useState<string | null>(null)
   const [restarting, setRestarting] = useState(false)
   const [settingsForm] = Form.useForm()
+  const [semesterForm] = Form.useForm()
   const [dbForm] = Form.useForm<DbConfigInput>()
   const dbType = Form.useWatch('dbType', dbForm) ?? 'mysql'
 
   const loadAll = useCallback(async () => {
     setLoading(true)
     try {
-      const [i, s, b] = await Promise.all([opsApi.getInfo(), opsApi.getSettings(), opsApi.listBackups()])
+      const [i, s, b, sem] = await Promise.all([
+        opsApi.getInfo(),
+        opsApi.getSettings(),
+        opsApi.listBackups(),
+        opsApi.getSemester(),
+      ])
       setInfo(i)
       setSettings(s)
       setBackups(b)
+      setSemester(sem)
       settingsForm.setFieldsValue({
         siteName: s.siteName,
         siteShortName: s.siteShortName,
@@ -113,12 +129,69 @@ export default function AdminSettingsPage() {
         cookieSecure: s.cookieSecure,
         systems: s.systems.map((sys) => ({ code: sys.code, enabled: sys.enabled })),
       })
+      semesterForm.setFieldsValue({
+        semesterName: sem.semesterName || `${new Date().getFullYear()}-${new Date().getFullYear() + 1}学年第一学期`,
+        startDate: sem.startDate ? dayjs(sem.startDate) : undefined,
+        totalWeeks: sem.totalWeeks || 18,
+        reminderLeadDays: sem.reminderLeadDays ?? 7,
+        reminderEnabled: sem.reminderEnabled,
+      })
     } catch (err) {
       message.error((err as Error).message || '加载系统运维信息失败')
     } finally {
       setLoading(false)
     }
-  }, [settingsForm])
+  }, [settingsForm, semesterForm])
+
+  const handleSaveSemester = async () => {
+    const vals = await semesterForm.validateFields()
+    setSavingSemester(true)
+    try {
+      const updated = await opsApi.updateSemester({
+        semesterName: vals.semesterName.trim(),
+        startDate: dayjs(vals.startDate).format('YYYY-MM-DD'),
+        totalWeeks: vals.totalWeeks,
+        reminderEnabled: Boolean(vals.reminderEnabled),
+        reminderLeadDays: vals.reminderLeadDays ?? 7,
+      })
+      setSemester(updated)
+      window.dispatchEvent(new Event('hdqn:semester-updated'))
+      message.success('学期校历与提醒设置已保存')
+    } catch (err) {
+      message.error((err as Error).message || '保存学期校历失败')
+    } finally {
+      setSavingSemester(false)
+    }
+  }
+
+  const handleToggleSemesterReminder = async (enabled: boolean) => {
+    try {
+      const updated = await opsApi.toggleSemesterReminder(enabled)
+      setSemester(updated)
+      semesterForm.setFieldValue('reminderEnabled', updated.reminderEnabled)
+      window.dispatchEvent(new Event('hdqn:semester-updated'))
+      message.success(enabled ? '已开启学期到期提醒' : '已关闭学期到期提醒')
+    } catch (err) {
+      message.error((err as Error).message || '切换提醒状态失败')
+    }
+  }
+
+  const fillPresetSemester = (season: 'autumn' | 'spring') => {
+    const y = dayjs().year()
+    if (season === 'autumn') {
+      semesterForm.setFieldsValue({
+        semesterName: `${y}-${y + 1}学年第一学期`,
+        startDate: dayjs(`${y}-09-01`),
+        totalWeeks: 18,
+      })
+    } else {
+      semesterForm.setFieldsValue({
+        semesterName: `${y - 1}-${y}学年第二学期`,
+        startDate: dayjs(`${y}-02-23`),
+        totalWeeks: 18,
+      })
+    }
+  }
 
   useEffect(() => {
     loadAll()
@@ -316,7 +389,8 @@ export default function AdminSettingsPage() {
 
       <Card className="card">
         <Tabs
-          defaultActiveKey="settings"
+          activeKey={activeTab}
+          onChange={(k) => setSearchParams({ tab: k })}
           items={[
             {
               key: 'settings',
@@ -419,6 +493,145 @@ export default function AdminSettingsPage() {
                     保存设置
                   </Button>
                 </Form>
+              ),
+            },
+            {
+              key: 'semester',
+              label: (
+                <span>
+                  <CalendarOutlined /> 学期校历与提醒
+                </span>
+              ),
+              children: (
+                <Space direction="vertical" size={16} style={{ width: '100%' }}>
+                  {semester && semester.shouldRemind && (
+                    <Alert
+                      type={semester.state === 'expired' ? 'error' : 'warning'}
+                      showIcon
+                      message={semester.reminderMessage}
+                      action={
+                        <Button size="small" onClick={() => handleToggleSemesterReminder(false)}>
+                          关闭提醒
+                        </Button>
+                      }
+                    />
+                  )}
+
+                  {semester && (
+                    <Descriptions bordered size="small" column={{ xs: 1, sm: 2, md: 3 }}>
+                      <Descriptions.Item label="当前学期">
+                        {semester.semesterName || '未配置'}
+                      </Descriptions.Item>
+                      <Descriptions.Item label="运行状态">
+                        {semester.state === 'active' && <Tag color="green">进行中</Tag>}
+                        {semester.state === 'upcoming' && (
+                          <Tag color="blue">距开学 {semester.daysUntilStart} 天</Tag>
+                        )}
+                        {semester.state === 'expiring' && (
+                          <Tag color="orange">即将结束（剩 {semester.daysRemaining} 天）</Tag>
+                        )}
+                        {semester.state === 'expired' && (
+                          <Tag color="red">已过期 {Math.abs(semester.daysRemaining)} 天</Tag>
+                        )}
+                        {semester.state === 'unconfigured' && <Tag>待配置</Tag>}
+                      </Descriptions.Item>
+                      <Descriptions.Item label="当前教学周">
+                        {semester.currentWeekLabel
+                          ? `${semester.currentWeekLabel} / 共 ${semester.totalWeeks} 周（${semester.currentWeekRange}）`
+                          : '-'}
+                      </Descriptions.Item>
+                      <Descriptions.Item label="开学日期">{semester.startDate || '-'}</Descriptions.Item>
+                      <Descriptions.Item label="结束日期">{semester.endDate || '-'}</Descriptions.Item>
+                      <Descriptions.Item label="到期提醒开关">
+                        <Switch
+                          checked={semester.reminderEnabled}
+                          checkedChildren="开启"
+                          unCheckedChildren="关闭"
+                          onChange={handleToggleSemesterReminder}
+                        />
+                      </Descriptions.Item>
+                    </Descriptions>
+                  )}
+
+                  <Card
+                    size="small"
+                    title="配置学期起止与周数（支持每学期自定义）"
+                    extra={
+                      <Space wrap>
+                        <Button size="small" onClick={() => fillPresetSemester('autumn')}>
+                          预设秋季学期（18周）
+                        </Button>
+                        <Button size="small" onClick={() => fillPresetSemester('spring')}>
+                          预设春季学期（18周）
+                        </Button>
+                      </Space>
+                    }
+                  >
+                    <Alert
+                      type="info"
+                      showIcon
+                      style={{ marginBottom: 16 }}
+                      message="河南大学每年分两个学期，每学期开学日期与总周数不同。配置后「团团周历」新建期次将自动计算并推荐当前周次与日期范围；到期前或过期后会在总控台顶部提醒您设置新学期（也可随时关闭提醒）。"
+                    />
+                    <Form form={semesterForm} layout="vertical" style={{ maxWidth: 680 }}>
+                      <Row gutter={16}>
+                        <Col xs={24} sm={12}>
+                          <Form.Item
+                            name="semesterName"
+                            label="学期名称"
+                            rules={[{ required: true, message: '请填写学期名称' }]}
+                          >
+                            <Input placeholder="例如 2026-2027学年第一学期" />
+                          </Form.Item>
+                        </Col>
+                        <Col xs={24} sm={12}>
+                          <Form.Item
+                            name="startDate"
+                            label="第一周开学日期（周一）"
+                            rules={[{ required: true, message: '请选择开学日期' }]}
+                          >
+                            <DatePicker style={{ width: '100%' }} format="YYYY-MM-DD" />
+                          </Form.Item>
+                        </Col>
+                        <Col xs={12} sm={8}>
+                          <Form.Item
+                            name="totalWeeks"
+                            label="本学期总周数"
+                            rules={[{ required: true }]}
+                          >
+                            <InputNumber min={1} max={30} style={{ width: '100%' }} addonAfter="周" />
+                          </Form.Item>
+                        </Col>
+                        <Col xs={12} sm={8}>
+                          <Form.Item
+                            name="reminderLeadDays"
+                            label="到期前提前提醒"
+                            rules={[{ required: true }]}
+                          >
+                            <InputNumber min={0} max={30} style={{ width: '100%' }} addonAfter="天" />
+                          </Form.Item>
+                        </Col>
+                        <Col xs={24} sm={8}>
+                          <Form.Item
+                            name="reminderEnabled"
+                            label="过期 / 到期提醒"
+                            valuePropName="checked"
+                          >
+                            <Switch checkedChildren="开启提醒" unCheckedChildren="已关闭" />
+                          </Form.Item>
+                        </Col>
+                      </Row>
+                      <Button
+                        type="primary"
+                        icon={<SaveOutlined />}
+                        loading={savingSemester}
+                        onClick={handleSaveSemester}
+                      >
+                        保存学期校历
+                      </Button>
+                    </Form>
+                  </Card>
+                </Space>
               ),
             },
             {

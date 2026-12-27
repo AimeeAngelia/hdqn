@@ -75,6 +75,27 @@ public class SystemOpsController {
     return ApiResponse.ok(settings.updateAdminSettings(input, user, ClientIp.of(request)));
   }
 
+  @GetMapping("/semester")
+  public ApiResponse<PlatformSettingsService.SemesterStatusView> getSemester() {
+    return ApiResponse.ok(settings.getSemesterStatus());
+  }
+
+  @PutMapping("/semester")
+  public ApiResponse<PlatformSettingsService.SemesterStatusView> updateSemester(
+      @Valid @RequestBody PlatformSettingsService.UpdateSemesterInput input,
+      @RequestAttribute(AuthInterceptor.CURRENT_USER) AuthUser user,
+      HttpServletRequest request) {
+    return ApiResponse.ok(settings.updateSemester(input, user, ClientIp.of(request)));
+  }
+
+  @PutMapping("/semester/reminder")
+  public ApiResponse<PlatformSettingsService.SemesterStatusView> toggleSemesterReminder(
+      @Valid @RequestBody PlatformSettingsService.ToggleReminderInput input,
+      @RequestAttribute(AuthInterceptor.CURRENT_USER) AuthUser user,
+      HttpServletRequest request) {
+    return ApiResponse.ok(settings.toggleSemesterReminder(input.enabled(), user, ClientIp.of(request)));
+  }
+
   @PostMapping("/db/test")
   public ApiResponse<DbTestResultView> testDb(@Valid @RequestBody DbConfigInput input) {
     return ApiResponse.ok(ops.testConnection(input));

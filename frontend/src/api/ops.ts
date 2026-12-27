@@ -7,6 +7,8 @@ import type {
   DbTestResult,
   RestartResult,
   RestoreResult,
+  SemesterStatus,
+  SemesterUpdateInput,
   SetupCompleteInput,
   SetupStatus,
   SiteSettings,
@@ -61,4 +63,13 @@ export const opsApi = {
   },
 
   triggerRestart: () => request<RestartResult>('/system/ops/restart', { method: 'POST' }),
+
+  getSemester: () => request<SemesterStatus>('/system/semester'),
+  updateSemester: (input: SemesterUpdateInput) =>
+    request<SemesterStatus>('/system/ops/semester', { method: 'PUT', body: input }),
+  toggleSemesterReminder: (enabled: boolean) =>
+    request<SemesterStatus>('/system/ops/semester/reminder', {
+      method: 'PUT',
+      body: { enabled },
+    }),
 }

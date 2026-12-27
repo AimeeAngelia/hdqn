@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
+  Alert,
   Button,
   Card,
   Col,
@@ -18,9 +19,11 @@ import { DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined } from '@ant
 import type { ColumnsType } from 'antd/es/table'
 import dayjs from 'dayjs'
 import { weeklyApi } from '../../api/weekly'
+import { opsApi } from '../../api/ops'
 import { useAuth } from '../../context/AuthContext'
 import { WeeklyIssueStatusTag } from '../../lib/labels'
 import type { WeeklyIssue, WeeklyIssueStatus } from '../../types/weekly'
+import type { SemesterStatus } from '../../types/ops'
 
 const STATUS_OPTIONS: Array<{ value: WeeklyIssueStatus; label: string }> = [
   { value: 'draft', label: '草稿' },
@@ -36,6 +39,7 @@ export default function WeeklyIssuesPage() {
   const [loading, setLoading] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<WeeklyIssue | null>(null)
+  const [semester, setSemester] = useState<SemesterStatus | null>(null)
   const [form] = Form.useForm()
 
   const load = useCallback(() => {
@@ -49,6 +53,7 @@ export default function WeeklyIssuesPage() {
 
   useEffect(() => {
     load()
+    opsApi.getSemester().then(setSemester).catch(() => null)
   }, [load])
 
   const openCreate = () => {
@@ -56,6 +61,8 @@ export default function WeeklyIssuesPage() {
     form.resetFields()
     form.setFieldsValue({
       status: 'collecting',
+      weekLabel: semester?.currentWeekLabel || undefined,
+      dateRange: semester?.currentWeekRange || undefined,
     })
     setModalOpen(true)
   }
@@ -216,6 +223,27 @@ export default function WeeklyIssuesPage() {
         destroyOnClose
       >
         <Form form={form} layout="vertical" style={{ marginTop: 12 }}>
+          {!editing && semester?.currentWeekLabel && (
+            <Alert
+              type="info"
+              showIcon
+              style={{ marginBottom: 14 }}
+              message={`当前校历：${semester.semesterName} · ${semester.currentWeekLabel}（${semester.currentWeekRange}）`}
+              action={
+                <Button
+                  size="small"
+                  onClick={() =>
+                    form.setFieldsValue({
+                      weekLabel: semester.currentWeekLabel,
+                      dateRange: semester.currentWeekRange,
+                    })
+                  }
+                >
+                  一键填入
+                </Button>
+              }
+            />
+          )}
           <Row gutter={12}>
             <Col xs={24} sm={editing ? 12 : 8}>
               <Form.Item name="weekLabel" label="周次" rules={[{ required: true, message: '请输入周次' }]}>

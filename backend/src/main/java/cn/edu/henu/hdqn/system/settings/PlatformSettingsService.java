@@ -2,6 +2,7 @@ package cn.edu.henu.hdqn.system.settings;
 
 import cn.edu.henu.hdqn.common.ApiException;
 import cn.edu.henu.hdqn.common.ClockService;
+import cn.edu.henu.hdqn.common.Texts;
 import cn.edu.henu.hdqn.config.AppProperties;
 import cn.edu.henu.hdqn.security.AuthUser;
 import cn.edu.henu.hdqn.security.PasswordService;
@@ -16,7 +17,9 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.sql.Timestamp;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -36,6 +39,11 @@ public class PlatformSettingsService {
   public static final String KEY_DEFAULT_THEME = "default_theme";
   public static final String KEY_SESSION_DAYS = "session_days";
   public static final String KEY_COOKIE_SECURE = "cookie_secure";
+  public static final String KEY_SEMESTER_NAME = "semester_name";
+  public static final String KEY_SEMESTER_START_DATE = "semester_start_date";
+  public static final String KEY_SEMESTER_TOTAL_WEEKS = "semester_total_weeks";
+  public static final String KEY_SEMESTER_REMINDER_ENABLED = "semester_reminder_enabled";
+  public static final String KEY_SEMESTER_REMINDER_LEAD_DAYS = "semester_reminder_lead_days";
 
   private static final String DEFAULT_SITE_NAME = "河南大学青年融媒体中心";
   private static final String DEFAULT_SITE_SHORT_NAME = "河大青年";
@@ -83,6 +91,35 @@ public class PlatformSettingsService {
       List<SystemToggleInput> systems) {
   }
 
+  public record SemesterStatusView(
+      String semesterName,
+      String startDate,
+      int totalWeeks,
+      String endDate,
+      boolean reminderEnabled,
+      int reminderLeadDays,
+      String state,
+      Integer currentWeek,
+      String currentWeekLabel,
+      String currentWeekRange,
+      long daysRemaining,
+      long daysUntilStart,
+      boolean shouldRemind,
+      String reminderMessage) {
+  }
+
+  public record UpdateSemesterInput(
+      @NotBlank(message = "请填写学期名称") @Size(max = 64) String semesterName,
+      @NotBlank(message = "请选择开学第一周周一日期") String startDate,
+      @Min(1) @Max(30) int totalWeeks,
+      boolean reminderEnabled,
+      @Min(0) @Max(30) int reminderLeadDays) {
+  }
+
+  public record ToggleReminderInput(
+      boolean enabled) {
+  }
+
   public record SetupCompleteInput(
       @NotBlank(message = "请填写管理员用户名")
       @Pattern(regexp = "^[a-zA-Z0-9_.-]{3,32}$", message = "用户名需为 3~32 位字母、数字、下划线、点或短横线")
@@ -101,7 +138,11 @@ public class PlatformSettingsService {
       Boolean seedDefaultDicts,
       Boolean createInitialIssue,
       @Size(max = 32) String initialWeekLabel,
-      @Size(max = 40) String initialDateRange) {
+      @Size(max = 40) String initialDateRange,
+      @Size(max = 64) String semesterName,
+      String semesterStartDate,
+      @Min(1) @Max(30) Integer semesterTotalWeeks,
+      Boolean semesterReminderEnabled) {
   }
 
   private final PlatformSettingsRepository repo;
@@ -228,8 +269,25 @@ public class PlatformSettingsService {
       seedDefaultDicts(now);
     }
 
+    LocalDate semStart = Texts.parseDate(input.semesterStartDate());
+    if (semStart != null) {
+      int totalWeeks = input.semesterTotalWeeks() == null ? 18 : Math.max(1, Math.min(30, input.semesterTotalWeeks()));
+      boolean remEnabled = input.semesterReminderEnabled() == null || Boolean.TRUE.equals(input.semesterReminderEnabled());
+      repo.upsert(KEY_SEMESTER_NAME, safeTrim(input.semesterName(), buildDefaultSemesterName(semStart)), now);
+      repo.upsert(KEY_SEMESTER_START_DATE, semStart.toString(), now);
+      repo.upsert(KEY_SEMESTER_TOTAL_WEEKS, String.valueOf(totalWeeks), now);
+      repo.upsert(KEY_SEMESTER_REMINDER_ENABLED, String.valueOf(remEnabled), now);
+      repo.upsert(KEY_SEMESTER_REMINDER_LEAD_DAYS, "7", now);
+    }
+
     if (Boolean.TRUE.equals(input.createInitialIssue())) {
-      createInitialWeeklyIssue(input.initialWeekLabel(), input.initialDateRange(), now);
+      SemesterStatusView semStatus = getSemesterStatus();
+      String wLabel = safeTrim(input.initialWeekLabel(),
+          semStatus.currentWeekLabel() != null && !semStatus.currentWeekLabel().isBlank()
+              ? semStatus.currentWeekLabel() : "第1周");
+      String dRange = safeTrim(input.initialDateRange(),
+          semStatus.currentWeekRange() != null ? semStatus.currentWeekRange() : "");
+      createInitialWeeklyIssue(wLabel, dRange, now);
     }
 
     String username = input.adminUsername().trim();
@@ -295,6 +353,121 @@ public class PlatformSettingsService {
       for (String name : names) {
         dicts.insert(type, name, now);
       }
+    }
+  }
+
+  public SemesterStatusView getSemesterStatus() {
+    Map<String, String> map = repo.findAll();
+    String name = val(map, KEY_SEMESTER_NAME, "");
+    String startStr = val(map, KEY_SEMESTER_START_DATE, "");
+    int totalWeeks = parseBoundedInt(map.get(KEY_SEMESTER_TOTAL_WEEKS), 18, 1, 30);
+    boolean reminderEnabled = !"false".equalsIgnoreCase(val(map, KEY_SEMESTER_REMINDER_ENABLED, "true"));
+    int leadDays = parseBoundedInt(map.get(KEY_SEMESTER_REMINDER_LEAD_DAYS), 7, 0, 30);
+
+    LocalDate startDate = Texts.parseDate(startStr);
+    if (startDate == null) {
+      return new SemesterStatusView(
+          name, "", totalWeeks, "", reminderEnabled, leadDays,
+          "unconfigured", null, "", "", 0, 0,
+          reminderEnabled,
+          "尚未配置当前学期开学日期与总周数，请前往「系统设置与运维 → 学期校历与提醒」完成设置。");
+    }
+
+    LocalDate endDate = startDate.plusDays(totalWeeks * 7L - 1L);
+    LocalDate today = clock.today();
+    String displayName = name.isBlank() ? buildDefaultSemesterName(startDate) : name;
+
+    if (today.isBefore(startDate)) {
+      long until = ChronoUnit.DAYS.between(today, startDate);
+      return new SemesterStatusView(
+          displayName, startDate.toString(), totalWeeks, endDate.toString(),
+          reminderEnabled, leadDays, "upcoming", null, "", "",
+          ChronoUnit.DAYS.between(today, endDate), until,
+          false, "");
+    }
+
+    if (today.isAfter(endDate)) {
+      long diff = ChronoUnit.DAYS.between(today, endDate);
+      long overdue = -diff;
+      return new SemesterStatusView(
+          displayName, startDate.toString(), totalWeeks, endDate.toString(),
+          reminderEnabled, leadDays, "expired", null, "", "",
+          diff, 0,
+          reminderEnabled,
+          "当前学期「" + displayName + "」（共 " + totalWeeks + " 周，已于 " + endDate + " 结束）已过期 "
+              + overdue + " 天，请设置新学期的开学日期与周数。");
+    }
+
+    int week = (int) (ChronoUnit.DAYS.between(startDate, today) / 7L) + 1;
+    LocalDate weekStart = startDate.plusDays((week - 1L) * 7L);
+    LocalDate weekEnd = weekStart.plusDays(6L);
+    String weekLabel = "第" + week + "周";
+    String weekRange = weekStart.getMonthValue() + "." + weekStart.getDayOfMonth()
+        + "—" + weekEnd.getMonthValue() + "." + weekEnd.getDayOfMonth();
+    long daysRemaining = ChronoUnit.DAYS.between(today, endDate);
+    boolean expiring = daysRemaining <= leadDays;
+
+    return new SemesterStatusView(
+        displayName, startDate.toString(), totalWeeks, endDate.toString(),
+        reminderEnabled, leadDays,
+        expiring ? "expiring" : "active",
+        week, weekLabel, weekRange,
+        daysRemaining, 0,
+        expiring && reminderEnabled,
+        expiring
+            ? "当前学期「" + displayName + "」将于 " + daysRemaining + " 天后（" + endDate + "）结束，请提前配置新学期校历。"
+            : "");
+  }
+
+  @Transactional
+  public SemesterStatusView updateSemester(UpdateSemesterInput input, AuthUser actor, String ip) {
+    LocalDate startDate = Texts.parseDate(input.startDate());
+    if (startDate == null) {
+      throw ApiException.badRequest("开学日期格式无效，请使用 YYYY-MM-DD");
+    }
+    LocalDateTime now = clock.now();
+    String name = input.semesterName().trim();
+    int totalWeeks = Math.max(1, Math.min(30, input.totalWeeks()));
+    int leadDays = Math.max(0, Math.min(30, input.reminderLeadDays()));
+    repo.upsert(KEY_SEMESTER_NAME, name, now);
+    repo.upsert(KEY_SEMESTER_START_DATE, startDate.toString(), now);
+    repo.upsert(KEY_SEMESTER_TOTAL_WEEKS, String.valueOf(totalWeeks), now);
+    repo.upsert(KEY_SEMESTER_REMINDER_ENABLED, String.valueOf(input.reminderEnabled()), now);
+    repo.upsert(KEY_SEMESTER_REMINDER_LEAD_DAYS, String.valueOf(leadDays), now);
+
+    SemesterStatusView status = getSemesterStatus();
+    audit.log(SystemRegistry.ADMIN, "system", actor, "ops.semester_update", "platform_settings", null,
+        "更新学期校历：" + name + "（" + startDate + " 起，共 " + totalWeeks + " 周，提醒"
+            + (input.reminderEnabled() ? "开启" : "关闭") + "）",
+        status, ip);
+    return status;
+  }
+
+  @Transactional
+  public SemesterStatusView toggleSemesterReminder(boolean enabled, AuthUser actor, String ip) {
+    repo.upsert(KEY_SEMESTER_REMINDER_ENABLED, String.valueOf(enabled), clock.now());
+    SemesterStatusView status = getSemesterStatus();
+    audit.log(SystemRegistry.ADMIN, "system", actor, "ops.semester_reminder_toggle", "platform_settings", null,
+        (enabled ? "开启" : "关闭") + "学期到期提醒", Map.of("enabled", enabled), ip);
+    return status;
+  }
+
+  private String buildDefaultSemesterName(LocalDate start) {
+    int y = start.getYear();
+    if (start.getMonthValue() >= 8) {
+      return y + "-" + (y + 1) + "学年第一学期";
+    }
+    return (y - 1) + "-" + y + "学年第二学期";
+  }
+
+  private int parseBoundedInt(String raw, int fallback, int min, int max) {
+    if (raw == null || raw.isBlank()) {
+      return fallback;
+    }
+    try {
+      return Math.max(min, Math.min(max, Integer.parseInt(raw.trim())));
+    } catch (NumberFormatException ignored) {
+      return fallback;
     }
   }
 

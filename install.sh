@@ -15,6 +15,8 @@ set -euo pipefail
 
 REPO_URL="${HDQN_REPO_URL:-https://gitee.com/yhaijr/hdqn.git}"
 REPO_BRANCH="${HDQN_REPO_BRANCH:-main}"
+GITHUB_REPO="${HDQN_GITHUB_REPO:-}"
+RELEASE_VERSION="${HDQN_RELEASE_VERSION:-latest}"
 RELEASE_TARBALL="${HDQN_RELEASE_TARBALL:-}"
 INSTALL_DIR="${HDQN_INSTALL_DIR:-/opt/hdqn}"
 CLI_BIN="/usr/local/bin/hdqn"
@@ -237,6 +239,22 @@ ensure_java17() {
   JAVA_BIN="$(command -v java)"
 }
 
+download_with_mirrors() {
+  local raw_url="$1"
+  local dest="$2"
+  if [[ "$raw_url" == https://github.com/* ]]; then
+    for prefix in "https://ghfast.top/" "https://gh-proxy.com/" ""; do
+      info "尝试下载：${prefix}${raw_url}"
+      if curl -fL --connect-timeout 10 --max-time 300 "${prefix}${raw_url}" -o "$dest"; then
+        return 0
+      fi
+      warn "该节点下载失败，尝试下一个镜像..."
+    done
+    return 1
+  fi
+  curl -fL --connect-timeout 10 --max-time 300 "$raw_url" -o "$dest"
+}
+
 prepare_files() {
   $SUDO mkdir -p "$INSTALL_DIR"
   if [ "$OFFLINE_BUNDLE" = true ]; then
@@ -244,11 +262,23 @@ prepare_files() {
     if [ "$SCRIPT_DIR" != "$INSTALL_DIR" ]; then
       $SUDO cp -a "$SCRIPT_DIR/." "$INSTALL_DIR/"
     fi
-  elif [ -n "$RELEASE_TARBALL" ]; then
-    info "正在高速下载预构建发布包：$RELEASE_TARBALL ..."
+  elif [ -n "$RELEASE_TARBALL" ] || [ -n "$GITHUB_REPO" ]; then
+    local dl_url="$RELEASE_TARBALL"
+    if [ -z "$dl_url" ] && [ -n "$GITHUB_REPO" ]; then
+      if [ "$RELEASE_VERSION" = "latest" ]; then
+        dl_url="https://github.com/${GITHUB_REPO}/releases/latest/download/hdqn-release-linux-amd64.tar.gz"
+      else
+        dl_url="https://github.com/${GITHUB_REPO}/releases/download/${RELEASE_VERSION}/hdqn-release-linux-amd64.tar.gz"
+      fi
+    fi
+    info "正在下载预构建在线发布包（免服务器编译）..."
     local tmpdir
     tmpdir="$(mktemp -d)"
-    curl -fL "$RELEASE_TARBALL" -o "$tmpdir/release.tar.gz"
+    if ! download_with_mirrors "$dl_url" "$tmpdir/release.tar.gz"; then
+      err "下载预构建发布包失败：$dl_url"
+      rm -rf "$tmpdir"
+      exit 1
+    fi
     tar -xzf "$tmpdir/release.tar.gz" -C "$tmpdir"
     local src
     src="$(find "$tmpdir" -maxdepth 2 -name hdqn-platform.jar -printf '%h\n' | head -n1)"

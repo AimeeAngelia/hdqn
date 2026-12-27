@@ -14,9 +14,14 @@
   - 安装 Docker 时默认调用 `https://get.docker.com | sh -s -- --mirror Aliyun`（失败自动回退官方源）；
   - Docker 内前端依赖走 `https://registry.npmmirror.com`，后端 Maven 依赖走 `https://maven.aliyun.com/repository/public`。
 
-> **重要提示（私有仓库 403 说明）**：实测当 Gitee 仓库设为**私有**或触发 raw 防盗链限制时，直接 `curl -fsSL https://gitee.com/yhaijr/hdqn/raw/main/install.sh` 会返回 `HTTP 403`。正式对外分发时建议选择其一：
-> 1. 将仓库设为公开，或把 `install.sh` 与离线包上传至 **Gitee Releases**；
-> 2. 将 `install.sh` 和预构建包托管到你自己的 Web 站点 / 对象存储，通过 `HDQN_RELEASE_TARBALL=<下载URL>` 一键安装。
+> **重要提示（Gitee 与 GitHub Releases 对比）**：
+> - 实测 Gitee 仓库设为私有或触发 raw 防盗链限制时，直接 `curl https://gitee.com/yhaijr/hdqn/raw/main/install.sh` 会返回 `HTTP 403`，且 Gitee 免费版对大体积附件发布支持有限。
+> - **推荐使用 GitHub Releases 自动发布**（仓库已内置 `.github/workflows/release.yml`）：推送到 GitHub 后只需打一个标签（如 `git tag v2.0.0 && git push --tags`），GitHub Actions 会自动构建并上传：
+>   - `hdqn-online-install.sh`（在线模式安装脚本，内置国内下载加速代理 `ghfast.top` / `gh-proxy.com` 自动回退）
+>   - `hdqn-release-linux-amd64.tar.gz`（在线模式对应的预构建运行包，服务器免编译 20 秒装完）
+>   - `hdqn-offline-2.0.0-linux-amd64.tar.gz`（离线完整包，**内嵌 Linux x64 便携 Temurin JRE 17**，配合 `systemd + SQLite` 零依赖即装即用）
+>   - `SHA256SUMS.txt`
+> - 如暂时不推送 GitHub，也可用 `pwsh tools/build-release-packages.ps1` 或 `bash tools/build-release-packages.sh --with-jre` 在本地直接生成以上全套安装包到 `dist-release/`。
 
 ---
 
@@ -113,6 +118,13 @@
 ## 五、网页端数据库切换与全量备份（总系统管理员）
 
 进入 **「平台总控台 → 系统设置与运维」**（`/app/admin/settings`），无需登录 SSH 即可完成绝大多数运维操作：
+
+### 0. 学期校历与到期提醒（支持每学期自定义 + 提醒开关）
+
+河南大学每年分两个学期，每学期的开学日期与总周数均不同。总系统管理员可在 **「系统设置与运维 → 学期校历与提醒」**（`/app/admin/settings?tab=semester`）配置：
+- 学期名称（内置秋季 / 春季 18 周快速预设）、第一周开学日期、本学期总周数（1~30 周）、到期前提前提醒天数；
+- **到期 / 过期提醒开关**：到期前或学期结束后，总控台顶部自动弹出提醒横幅（含「去设置新学期」与「关闭提醒」按钮），关闭后可随时在设置页重新开启；
+- 保存后，**「团团周历 → 新建期次」** 会自动依据当前校历推荐周次（如 `第2周`）与起止日期范围。
 
 ### 1. MySQL 8 与 SQLite 双向切换与迁移
 

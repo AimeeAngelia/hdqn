@@ -5,6 +5,7 @@ import cn.edu.henu.hdqn.security.RequireSystem;
 import cn.edu.henu.hdqn.security.SystemRegistry;
 import cn.edu.henu.hdqn.system.audit.AuditLogView;
 import cn.edu.henu.hdqn.system.audit.AuditService;
+import cn.edu.henu.hdqn.system.settings.PlatformSettingsService;
 import cn.edu.henu.hdqn.system.user.UserRepository;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,16 +35,24 @@ public class SystemCatalogController {
   private final SystemCatalogRepository catalog;
   private final UserRepository users;
   private final AuditService audit;
+  private final PlatformSettingsService settings;
 
-  public SystemCatalogController(SystemCatalogRepository catalog, UserRepository users, AuditService audit) {
+  public SystemCatalogController(SystemCatalogRepository catalog, UserRepository users, AuditService audit,
+      PlatformSettingsService settings) {
     this.catalog = catalog;
     this.users = users;
     this.audit = audit;
+    this.settings = settings;
   }
 
   @GetMapping("/catalog")
   public ApiResponse<List<SystemCatalogRepository.SystemInfoView>> catalog() {
     return ApiResponse.ok(catalog.listEnabled());
+  }
+
+  @GetMapping("/semester")
+  public ApiResponse<PlatformSettingsService.SemesterStatusView> semester() {
+    return ApiResponse.ok(settings.getSemesterStatus());
   }
 
   @GetMapping("/overview")
