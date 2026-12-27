@@ -475,7 +475,7 @@ REPO_BRANCH=${REPO_BRANCH}
 HTTP_BIND=${HTTP_BIND}
 HTTP_PORT=${HTTP_PORT}
 EOF
-$SUDO chmod 600 "$INSTALL_DIR/deploy/install.conf"
+$SUDO chmod 644 "$INSTALL_DIR/deploy/install.conf"
 
 if [ "$INSTALL_MODE" = "docker" ]; then
   ensure_docker

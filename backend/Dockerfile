@@ -8,7 +8,7 @@ COPY src ./src
 RUN mvn -B -DskipTests package
 
 FROM eclipse-temurin:17-jre-alpine
-RUN addgroup -S hdqn && adduser -S -G hdqn hdqn && mkdir -p /app/logs /app/uploads && chown -R hdqn:hdqn /app
+RUN addgroup -S hdqn && adduser -S -G hdqn hdqn && mkdir -p /app/logs /app/uploads /app/data/backups && chown -R hdqn:hdqn /app
 WORKDIR /app
 COPY --from=builder /build/target/hdqn-platform.jar /app/app.jar
 USER hdqn

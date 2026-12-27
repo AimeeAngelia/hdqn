@@ -20,10 +20,10 @@ if [ -f "$DEPLOY_DIR/.env" ]; then
 fi
 
 if docker ps --format '{{.Names}}' | grep -q '^hdqn-mysql$'; then
-  docker exec hdqn-mysql mysqldump -u"${DB_USER:-hdqn}" -p"${DB_PASSWORD}" \
+  docker exec hdqn-mysql mysqldump --no-tablespaces -u"${DB_USER:-hdqn}" -p"${DB_PASSWORD}" \
     --single-transaction --routines --triggers "${DB_NAME:-hdqn}" | gzip > "$OUT_FILE"
 else
-  mysqldump -h"${DB_HOST:-127.0.0.1}" -P"${DB_PORT:-3306}" -u"${DB_USER:-hdqn}" -p"${DB_PASSWORD}" \
+  mysqldump --no-tablespaces -h"${DB_HOST:-127.0.0.1}" -P"${DB_PORT:-3306}" -u"${DB_USER:-hdqn}" -p"${DB_PASSWORD}" \
     --single-transaction --routines --triggers "${DB_NAME:-hdqn}" | gzip > "$OUT_FILE"
 fi
 

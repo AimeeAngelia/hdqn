@@ -22,9 +22,12 @@ REPO_BRANCH="main"
 HTTP_BIND="0.0.0.0"
 HTTP_PORT="80"
 
-if [ -f "$CONF_FILE" ]; then
+if [ -r "$CONF_FILE" ]; then
   # shellcheck disable=SC1090
   source "$CONF_FILE"
+elif [ -f "$CONF_FILE" ] && [ -n "$SUDO" ]; then
+  # shellcheck disable=SC1090
+  source <($SUDO cat "$CONF_FILE")
 fi
 
 ENV_FILE="$INSTALL_DIR/deploy/.env"
@@ -57,7 +60,7 @@ compose_cmd() {
   elif [ "${DB_MODE:-bundled}" = "external" ] && [ -f "$INSTALL_DIR/deploy/docker-compose.external-db.yml" ]; then
     args+=(-f "$INSTALL_DIR/deploy/docker-compose.external-db.yml")
   fi
-  if docker info >/dev/null 2>&1; then
+  if [ -r "$ENV_FILE" ] && docker info >/dev/null 2>&1; then
     docker compose --env-file "$ENV_FILE" "${args[@]}" "$@"
   else
     $SUDO docker compose --env-file "$ENV_FILE" "${args[@]}" "$@"
@@ -66,11 +69,25 @@ compose_cmd() {
 
 load_env() {
   if [ "$INSTALL_MODE" = "docker" ] && [ -f "$ENV_FILE" ]; then
-    # shellcheck disable=SC1090
-    set -a; source "$ENV_FILE"; set +a
+    set -a
+    if [ -r "$ENV_FILE" ]; then
+      # shellcheck disable=SC1090
+      source "$ENV_FILE"
+    elif [ -n "$SUDO" ]; then
+      # shellcheck disable=SC1090
+      source <($SUDO cat "$ENV_FILE")
+    fi
+    set +a
   elif [ "$INSTALL_MODE" = "systemd" ] && [ -f "$SYS_ENV" ]; then
-    # shellcheck disable=SC1090
-    set -a; source "$SYS_ENV"; set +a
+    set -a
+    if [ -r "$SYS_ENV" ]; then
+      # shellcheck disable=SC1090
+      source "$SYS_ENV"
+    elif [ -n "$SUDO" ]; then
+      # shellcheck disable=SC1090
+      source <($SUDO cat "$SYS_ENV")
+    fi
+    set +a
     HTTP_PORT="${PORT:-8080}"
     HTTP_BIND="${HOST:-0.0.0.0}"
   fi
@@ -221,10 +238,10 @@ cmd_backup() {
   else
     info "正在导出 MySQL 数据库..."
     if [ "$INSTALL_MODE" = "docker" ] && [ "$DB_MODE" = "bundled" ]; then
-      $SUDO docker exec hdqn-mysql mysqldump -u"${DB_USER:-hdqn}" -p"${DB_PASSWORD}" \
+      $SUDO docker exec hdqn-mysql mysqldump --no-tablespaces -u"${DB_USER:-hdqn}" -p"${DB_PASSWORD}" \
         --single-transaction --routines --triggers "${DB_NAME:-hdqn}" > "$tmp_stage/database.sql"
     else
-      mysqldump -h"${DB_HOST:-127.0.0.1}" -P"${DB_PORT:-3306}" -u"${DB_USER:-hdqn}" -p"${DB_PASSWORD}" \
+      mysqldump --no-tablespaces -h"${DB_HOST:-127.0.0.1}" -P"${DB_PORT:-3306}" -u"${DB_USER:-hdqn}" -p"${DB_PASSWORD}" \
         --single-transaction --routines --triggers "${DB_NAME:-hdqn}" > "$tmp_stage/database.sql"
     fi
     if [ "$INSTALL_MODE" = "docker" ]; then
@@ -391,10 +408,10 @@ cmd_migrate_db() {
     local dump_file
     dump_file="$(mktemp /tmp/hdqn-mig-XXXXXX.sql)"
     if [ "$INSTALL_MODE" = "docker" ] && [ "$DB_MODE" = "bundled" ]; then
-      $SUDO docker exec hdqn-mysql mysqldump -u"${DB_USER:-hdqn}" -p"${DB_PASSWORD}" \
+      $SUDO docker exec hdqn-mysql mysqldump --no-tablespaces -u"${DB_USER:-hdqn}" -p"${DB_PASSWORD}" \
         --single-transaction --routines --triggers "${DB_NAME:-hdqn}" > "$dump_file"
     else
-      mysqldump -h"${DB_HOST:-127.0.0.1}" -P"${DB_PORT:-3306}" -u"${DB_USER:-hdqn}" -p"${DB_PASSWORD}" \
+      mysqldump --no-tablespaces -h"${DB_HOST:-127.0.0.1}" -P"${DB_PORT:-3306}" -u"${DB_USER:-hdqn}" -p"${DB_PASSWORD}" \
         --single-transaction --routines --triggers "${DB_NAME:-hdqn}" > "$dump_file"
     fi
     mysql -h"$t_host" -P"$t_port" -u"$t_user" -p"$t_pass" "$t_db" < "$dump_file"
@@ -438,10 +455,10 @@ cmd_migrate_server() {
   info "正在打包整机迁移包（数据库 + 上传附件 + 数据目录 + 配置）..."
   if [ "$DB_MODE" != "sqlite" ]; then
     if [ "$INSTALL_MODE" = "docker" ] && [ "$DB_MODE" = "bundled" ]; then
-      $SUDO docker exec hdqn-mysql mysqldump -u"${DB_USER:-hdqn}" -p"${DB_PASSWORD}" \
+      $SUDO docker exec hdqn-mysql mysqldump --no-tablespaces -u"${DB_USER:-hdqn}" -p"${DB_PASSWORD}" \
         --single-transaction --routines --triggers "${DB_NAME:-hdqn}" > "$stage/database.sql"
     else
-      mysqldump -h"${DB_HOST:-127.0.0.1}" -P"${DB_PORT:-3306}" -u"${DB_USER:-hdqn}" -p"${DB_PASSWORD}" \
+      mysqldump --no-tablespaces -h"${DB_HOST:-127.0.0.1}" -P"${DB_PORT:-3306}" -u"${DB_USER:-hdqn}" -p"${DB_PASSWORD}" \
         --single-transaction --routines --triggers "${DB_NAME:-hdqn}" > "$stage/database.sql"
     fi
   fi
