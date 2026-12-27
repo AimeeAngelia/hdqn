@@ -32,8 +32,16 @@ export const systemApi = {
     request<User>(`/system/users?scope=${scope}`, { method: 'POST', body: input }),
   updateUser: (scope: SystemCode, id: number, input: UserInput) =>
     request<User>(`/system/users/${id}?scope=${scope}`, { method: 'PUT', body: input }),
-  bindUser: (scope: Exclude<SystemCode, 'admin'>, username: string, role: SystemRole) =>
-    request<User>(`/system/users/bind?scope=${scope}`, { method: 'POST', body: { username, role } }),
+  bindUser: (
+    scope: Exclude<SystemCode, 'admin'>,
+    username: string,
+    role: SystemRole,
+    extra?: { defaultUnitType?: 'school' | 'college' | null; defaultUnitId?: number | null },
+  ) =>
+    request<User>(`/system/users/bind?scope=${scope}`, {
+      method: 'POST',
+      body: { username, role, ...extra },
+    }),
   unbindUser: (scope: Exclude<SystemCode, 'admin'>, id: number) =>
     request<void>(`/system/users/${id}/bind?scope=${scope}`, { method: 'DELETE' }),
   resetPassword: (scope: SystemCode, id: number, password: string) =>

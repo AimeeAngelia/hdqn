@@ -30,7 +30,7 @@ export default function AdminOverviewPage() {
       <div className="page-head">
         <div>
           <h1 className="page-title">平台总控台</h1>
-          <p className="page-sub">统筹管理全部业务子系统、全局与分系统账号、分级字典及全站审计日志</p>
+          <p className="page-sub">统筹查看各工作模块运行概况，管理中心账号、基础字典与操作记录</p>
         </div>
         <Button icon={<ReloadOutlined />} onClick={load} loading={loading}>
           刷新
@@ -57,7 +57,7 @@ export default function AdminOverviewPage() {
 
       <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
         {(data?.systems ?? []).map((sys) => (
-          <Col xs={24} md={12} key={sys.code}>
+          <Col xs={24} md={8} key={sys.code}>
             <Card
               title={
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>

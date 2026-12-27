@@ -2,18 +2,21 @@ import { Tag, Tooltip } from 'antd'
 import type { Owned, Role, SystemCode } from '../types/common'
 import type { BorrowStatus, DeviceStatus, RepairStatus } from '../types/equipment'
 import type { ArticleStatus, PlanState } from '../types/ledger'
+import type { WeeklyActivityStatus, WeeklyIssueStatus, WeeklyLevel } from '../types/weekly'
 import { ownerLabel } from './permission'
 
 export const SYSTEM_LABEL: Record<SystemCode, string> = {
   admin: '平台总控台',
   ledger: '工作台账',
   equipment: '设备管家',
+  weekly: '团团周历',
 }
 
 export const SYSTEM_COLOR: Record<SystemCode, string> = {
   admin: 'magenta',
   ledger: 'blue',
   equipment: 'cyan',
+  weekly: 'volcano',
 }
 
 export function systemRoleLabel(systemCode: SystemCode, role: Role | string): string {
@@ -27,8 +30,17 @@ export function systemRoleLabel(systemCode: SystemCode, role: Role | string): st
     if (role === 'manager') return '设备库管'
     if (role === 'member') return '设备成员'
   }
+  if (systemCode === 'weekly') {
+    if (role === 'admin') return '周历管理员'
+    if (role === 'editor') return '审核排版员'
+    if (role === 'dept_reporter') return '校级部门填报员'
+    if (role === 'college_reporter') return '院级学院填报员'
+  }
   if (role === 'admin') return '管理员'
   if (role === 'manager') return '设备库管'
+  if (role === 'editor') return '审核排版员'
+  if (role === 'dept_reporter') return '校级部门填报员'
+  if (role === 'college_reporter') return '院级学院填报员'
   return '普通成员'
 }
 
@@ -36,7 +48,45 @@ export const ROLE_COLOR: Record<string, string> = {
   super_admin: 'magenta',
   admin: 'purple',
   manager: 'cyan',
+  editor: 'geekblue',
+  dept_reporter: 'orange',
+  college_reporter: 'volcano',
   member: 'blue',
+}
+
+export const WEEKLY_ISSUE_STATUS_LABEL: Record<WeeklyIssueStatus, string> = {
+  draft: '草稿',
+  collecting: '征集中',
+  reviewing: '审核排版中',
+  published: '已发布',
+  archived: '已归档',
+}
+
+export const WEEKLY_ISSUE_STATUS_COLOR: Record<WeeklyIssueStatus, string> = {
+  draft: 'default',
+  collecting: 'processing',
+  reviewing: 'orange',
+  published: 'green',
+  archived: 'default',
+}
+
+export const WEEKLY_ACTIVITY_STATUS_LABEL: Record<WeeklyActivityStatus, string> = {
+  draft: '草稿',
+  pending: '待审核',
+  approved: '已通过',
+  rejected: '已驳回',
+}
+
+export const WEEKLY_ACTIVITY_STATUS_COLOR: Record<WeeklyActivityStatus, string> = {
+  draft: 'default',
+  pending: 'gold',
+  approved: 'green',
+  rejected: 'red',
+}
+
+export const WEEKLY_LEVEL_LABEL: Record<WeeklyLevel, string> = {
+  school: '校级·部门',
+  college: '院级·学院',
 }
 
 export const ARTICLE_STATUS_LABEL: Record<ArticleStatus, string> = {
@@ -179,6 +229,30 @@ export function RepairStatusTag({ status }: { status: RepairStatus }) {
   return (
     <Tag color={REPAIR_STATUS_COLOR[status]} bordered={false} style={{ marginInlineEnd: 0 }}>
       {REPAIR_STATUS_LABEL[status] || status}
+    </Tag>
+  )
+}
+
+export function WeeklyIssueStatusTag({ status }: { status: WeeklyIssueStatus }) {
+  return (
+    <Tag color={WEEKLY_ISSUE_STATUS_COLOR[status] ?? 'default'} bordered={false} style={{ marginInlineEnd: 0 }}>
+      {WEEKLY_ISSUE_STATUS_LABEL[status] ?? status}
+    </Tag>
+  )
+}
+
+export function WeeklyActivityStatusTag({ status }: { status: WeeklyActivityStatus }) {
+  return (
+    <Tag color={WEEKLY_ACTIVITY_STATUS_COLOR[status] ?? 'default'} bordered={false} style={{ marginInlineEnd: 0 }}>
+      {WEEKLY_ACTIVITY_STATUS_LABEL[status] ?? status}
+    </Tag>
+  )
+}
+
+export function WeeklyLevelTag({ level }: { level: WeeklyLevel }) {
+  return (
+    <Tag color={level === 'school' ? 'volcano' : 'geekblue'} bordered={false} style={{ marginInlineEnd: 0 }}>
+      {WEEKLY_LEVEL_LABEL[level] ?? level}
     </Tag>
   )
 }

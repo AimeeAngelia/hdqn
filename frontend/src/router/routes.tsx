@@ -7,8 +7,11 @@ import {
   DatabaseOutlined,
   FileTextOutlined,
   FireOutlined,
+  FormOutlined,
   FundOutlined,
   HistoryOutlined,
+  LayoutOutlined,
+  ScheduleOutlined,
   SwapOutlined,
   TeamOutlined,
   ToolOutlined,
@@ -27,6 +30,10 @@ const DevicesPage = lazy(() => import('../pages/equipment/DevicesPage'))
 const DeviceDetailPage = lazy(() => import('../pages/equipment/DeviceDetailPage'))
 const BorrowsPage = lazy(() => import('../pages/equipment/BorrowsPage'))
 const RepairsPage = lazy(() => import('../pages/equipment/RepairsPage'))
+const WeeklyDashboardPage = lazy(() => import('../pages/weekly/WeeklyDashboardPage'))
+const WeeklyActivitiesPage = lazy(() => import('../pages/weekly/WeeklyActivitiesPage'))
+const WeeklyIssuesPage = lazy(() => import('../pages/weekly/WeeklyIssuesPage'))
+const WeeklyStudioPage = lazy(() => import('../pages/weekly/WeeklyStudioPage'))
 const DictsPage = lazy(() => import('../pages/system/DictsPage'))
 const UsersPage = lazy(() => import('../pages/system/UsersPage'))
 const AuditLogsPage = lazy(() => import('../pages/system/AuditLogsPage'))
@@ -207,6 +214,69 @@ export const APP_ROUTES: AppRouteConfig[] = [
     icon: <HistoryOutlined />,
     roles: ['admin', 'manager'],
     render: () => <AuditLogsPage scope="equipment" />,
+  },
+
+  // ===== 团团周历 =====
+  {
+    path: '/weekly/dashboard',
+    system: 'weekly',
+    group: '周历工作台',
+    label: '周历概览',
+    icon: <DashboardOutlined />,
+    render: () => <WeeklyDashboardPage />,
+  },
+  {
+    path: '/weekly/activities',
+    system: 'weekly',
+    group: '周历工作台',
+    label: '活动填报与审核',
+    icon: <FormOutlined />,
+    render: () => <WeeklyActivitiesPage />,
+  },
+  {
+    path: '/weekly/issues',
+    system: 'weekly',
+    group: '周历工作台',
+    label: '期次管理',
+    icon: <ScheduleOutlined />,
+    roles: ['admin', 'editor'],
+    render: () => <WeeklyIssuesPage />,
+  },
+  {
+    path: '/weekly/studio',
+    system: 'weekly',
+    group: '周历工作台',
+    label: '公众号排版导出',
+    icon: <LayoutOutlined />,
+    roles: ['admin', 'editor'],
+    render: () => <WeeklyStudioPage />,
+  },
+  {
+    path: '/weekly/users',
+    system: 'weekly',
+    group: '周历系统管理',
+    label: '周历人员管理',
+    icon: <TeamOutlined />,
+    roles: ['admin'],
+    render: () => <UsersPage scope="weekly" />,
+  },
+  {
+    path: '/weekly/dicts',
+    system: 'weekly',
+    group: '周历系统管理',
+    label: '部门与学院字典',
+    icon: <DatabaseOutlined />,
+    roles: ['admin'],
+    render: () => <DictsPage scope="weekly" />,
+  },
+  {
+    path: '/weekly/logs',
+    system: 'weekly',
+    group: '周历系统管理',
+    label: '周历审计日志',
+    icon: <HistoryOutlined />,
+    roles: ['admin', 'editor'],
+    render: () => <AuditLogsPage scope="weekly" />,
   },
 ]
 

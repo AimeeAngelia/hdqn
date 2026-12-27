@@ -57,18 +57,24 @@ function Shell() {
     isSuperAdmin || activeRole === 'admin' || activeRole === 'super_admin'
   const roleBannerClass = isElevatedInActive
     ? 'role-admin'
-    : activeRole === 'manager'
+    : activeRole === 'manager' || activeRole === 'editor'
       ? 'role-manager'
       : 'role-user'
   const roleBannerText = isSuperAdmin
     ? `总系统管理员 · 当前：${activeMeta.name}`
     : activeRole === 'admin'
-      ? `${systemRoleLabel(activeSystem, activeRole)} · 本系统全权管理`
+      ? `${systemRoleLabel(activeSystem, activeRole)} · 本系统管理`
       : activeRole === 'manager'
         ? '设备库管 · 审批借还与维护设备'
-        : activeSystem === 'ledger'
-          ? '台账成员 · 可新增及管理本人记录'
-          : '设备成员 · 查看器材与自助借还报修'
+        : activeRole === 'editor'
+          ? '审核排版员 · 审核活动与周历排版'
+          : activeRole === 'dept_reporter'
+            ? '校级部门填报员 · 填报校级活动'
+            : activeRole === 'college_reporter'
+              ? '院级学院填报员 · 填报院级活动'
+              : activeSystem === 'ledger'
+                ? '台账成员 · 新增及管理本人记录'
+                : '设备成员 · 查看器材与借还报修'
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
@@ -261,6 +267,13 @@ export default function App() {
         user.superAdmin ||
         user.systemRoles?.equipment === 'admin' ||
         user.systemRoles?.equipment === 'manager',
+      isWeeklyAdmin: isSystemAdmin('weekly'),
+      canReviewWeekly:
+        user.superAdmin ||
+        user.systemRoles?.weekly === 'admin' ||
+        user.systemRoles?.weekly === 'editor',
+      isWeeklyDeptReporter: !user.superAdmin && user.systemRoles?.weekly === 'dept_reporter',
+      isWeeklyCollegeReporter: !user.superAdmin && user.systemRoles?.weekly === 'college_reporter',
       onLogout: () => {
         window.history.replaceState(null, '', '/app/')
         setUser(null)

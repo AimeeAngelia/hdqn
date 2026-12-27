@@ -18,6 +18,10 @@ server:
 spring:
   application:
     name: hdqn-platform
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 20MB
   lifecycle:
     timeout-per-shutdown-phase: 20s
   datasource:
@@ -67,8 +71,10 @@ app:
   login-max-failures: ${APP_LOGIN_MAX_FAILURES:10}
   # 可选 CORS 白名单，逗号分隔；同源部署留空即可
   cors-allow-origin: ${APP_CORS:}
-  # 首次启动若字典表为空，是否写入默认部门/设备分类/存放位置
+  # 首次启动若字典表为空，是否写入默认部门/设备分类/存放位置/周历单位
   seed-default-dicts: ${APP_SEED_DICTS:true}
+  # 业务附件存储根目录（海报、报名二维码等）
+  upload-dir: ${UPLOAD_DIR:./uploads}
 
 logging:
   level:

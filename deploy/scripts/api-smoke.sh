@@ -39,10 +39,17 @@ curl -fsS -b "$COOKIE_JAR" "$BASE/api/v1/equipment/devices" | grep -q '"pageSize
 curl -fsS -b "$COOKIE_JAR" "$BASE/api/v1/equipment/borrows" | grep -q '"pageSize"'
 curl -fsS -b "$COOKIE_JAR" "$BASE/api/v1/equipment/repairs" | grep -q '"pageSize"'
 
-echo "7. 验证门户与 SPA 静态路由"
+echo "7. 验证团团周历接口"
+curl -fsS -b "$COOKIE_JAR" "$BASE/api/v1/system/dicts/committeeUnits" | grep -q '"code":0'
+curl -fsS -b "$COOKIE_JAR" "$BASE/api/v1/system/dicts/colleges" | grep -q '"code":0'
+curl -fsS -b "$COOKIE_JAR" "$BASE/api/v1/weekly/issues" | grep -q '"code":0'
+curl -fsS -b "$COOKIE_JAR" "$BASE/api/v1/weekly/dashboard" | grep -q '"activeIssue"'
+
+echo "8. 验证门户与 SPA 静态路由"
 test "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/")" -eq 200
 test "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/app/admin/overview")" -eq 200
 test "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/app/ledger/dashboard")" -eq 200
 test "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/app/equipment/devices")" -eq 200
+test "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/app/weekly/activities")" -eq 200
 
 echo "✅ 全部冒烟检查通过！"

@@ -13,23 +13,29 @@ public final class SystemRegistry {
   public static final String ADMIN = "admin";
   public static final String LEDGER = "ledger";
   public static final String EQUIPMENT = "equipment";
+  public static final String WEEKLY = "weekly";
   public static final String ROLE_SUPER_ADMIN = "super_admin";
   public static final String ROLE_ADMIN = "admin";
   public static final String ROLE_MANAGER = "manager";
   public static final String ROLE_MEMBER = "member";
+  public static final String ROLE_EDITOR = "editor";
+  public static final String ROLE_DEPT_REPORTER = "dept_reporter";
+  public static final String ROLE_COLLEGE_REPORTER = "college_reporter";
 
-  public static final List<String> BUSINESS_SYSTEMS = List.of(LEDGER, EQUIPMENT);
+  public static final List<String> BUSINESS_SYSTEMS = List.of(LEDGER, EQUIPMENT, WEEKLY);
 
-  private static final Set<String> VALID_SCOPES = Set.of(ADMIN, LEDGER, EQUIPMENT);
+  private static final Set<String> VALID_SCOPES = Set.of(ADMIN, LEDGER, EQUIPMENT, WEEKLY);
 
   private static final Map<String, Set<String>> VALID_ROLES = Map.of(
       LEDGER, Set.of(ROLE_ADMIN, ROLE_MEMBER),
-      EQUIPMENT, Set.of(ROLE_ADMIN, ROLE_MANAGER, ROLE_MEMBER));
+      EQUIPMENT, Set.of(ROLE_ADMIN, ROLE_MANAGER, ROLE_MEMBER),
+      WEEKLY, Set.of(ROLE_ADMIN, ROLE_EDITOR, ROLE_DEPT_REPORTER, ROLE_COLLEGE_REPORTER));
 
   private static final Map<String, String> SYSTEM_LABELS = Map.of(
       ADMIN, "平台总控台",
       LEDGER, "工作台账",
-      EQUIPMENT, "设备管家");
+      EQUIPMENT, "设备管家",
+      WEEKLY, "团团周历");
 
   private SystemRegistry() {
   }
@@ -55,7 +61,8 @@ public final class SystemRegistry {
 
   public static String normalizeRole(String systemCode, String role) {
     String sys = normalizeBusinessSystem(systemCode);
-    String value = role == null || role.isBlank() ? ROLE_MEMBER : role.trim().toLowerCase();
+    String fallback = WEEKLY.equals(sys) ? ROLE_DEPT_REPORTER : ROLE_MEMBER;
+    String value = role == null || role.isBlank() ? fallback : role.trim().toLowerCase();
     if (!VALID_ROLES.get(sys).contains(value)) {
       throw ApiException.badRequest("子系统「" + systemLabel(sys) + "」不支持角色：" + role);
     }
@@ -85,9 +92,21 @@ public final class SystemRegistry {
         default -> role == null ? "" : role;
       };
     }
+    if (WEEKLY.equals(systemCode)) {
+      return switch (role == null ? "" : role) {
+        case ROLE_ADMIN -> "周历管理员";
+        case ROLE_EDITOR -> "审核排版员";
+        case ROLE_DEPT_REPORTER -> "校级部门填报员";
+        case ROLE_COLLEGE_REPORTER -> "院级学院填报员";
+        default -> role == null ? "" : role;
+      };
+    }
     return switch (role == null ? "" : role) {
       case ROLE_ADMIN -> "管理员";
       case ROLE_MANAGER -> "库管";
+      case ROLE_EDITOR -> "审核排版员";
+      case ROLE_DEPT_REPORTER -> "校级部门填报员";
+      case ROLE_COLLEGE_REPORTER -> "院级学院填报员";
       case ROLE_MEMBER -> "普通成员";
       default -> role == null ? "" : role;
     };

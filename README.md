@@ -1,6 +1,6 @@
 # 河南大学青年融媒体中心综合管理平台（HDQN Platform）
 
-面向 **Ubuntu 22.04** 生产部署的纯净现代工程：采用 **「公开门户 + 统一登录分流 + 多子系统严格隔离 + 分级系统治理」** 架构，后端根包统一为 **`cn.edu.henu.hdqn`**，全栈纯 **camelCase** 强类型契约与 14 张范式化 **MySQL 8.0** 表结构。
+面向 **Ubuntu 22.04** 生产部署的纯净现代工程：采用 **「公开门户 + 统一登录分流 + 多子系统严格隔离 + 分级系统治理」** 架构，后端根包统一为 **`cn.edu.henu.hdqn`**，全栈纯 **camelCase** 强类型契约与 19 张范式化 **MySQL 8.0** 表结构。
 
 ## 核心文档索引
 
@@ -16,7 +16,7 @@
 | **公开门户 (`/`)** | Vite MPA 独立轻量入口（`frontend/index.html` + `src/portal/`），零 React/AntD/ECharts 污染，字体本地化（`/fonts/`） |
 | **统一工作台 (`/app/`)** | React 18 + TypeScript (strict) + Vite 5 MPA + Ant Design 5 + ECharts 5 + xlsx + ESLint 9（统一登录分流 + 系统切换器 + 路由懒加载 + `RequireSystemAccess` + `ErrorBoundary`） |
 | **统一后端 (`/api/v1/**`)** | Spring Boot 3.5.16（Java 17 LTS）模块化单体（`cn.edu.henu.hdqn`）+ Maven Wrapper (`./mvnw`) + `JdbcTemplate` + Flyway + BCrypt |
-| **数据库** | MySQL 8.0（InnoDB / `utf8mb4` / `utf8mb4_0900_ai_ci`，14 张表），测试及 `-Pdev` 本地预览使用 H2 MySQL 模式 |
+| **数据库** | MySQL 8.0（InnoDB / `utf8mb4` / `utf8mb4_0900_ai_ci`，19 张表），测试及 `-Pdev` 本地预览使用 H2 MySQL 模式 |
 | **认证与权限** | HttpOnly HMAC-SHA256 Cookie（`hdqn_session`）+ 总系统管理员 (`is_super_admin`) + 子系统绑定角色 (`user_system_roles`) + IP 登录限流 + 分级审计日志 (`audit_logs.system_code`) |
 | **生产部署** | Ubuntu 22.04 **交互式极简部署向导**（Docker Compose，仅需确认 4 项，内部密钥自动随机生成），附带裸机 **systemd** 备选方案 |
 
@@ -40,3 +40,8 @@ bash deploy/scripts/deploy-ubuntu.sh
   - `admin`（设备管理员）：全权管理设备/借还/维修（含删除报修）+ 本系统人员 + 设备字典 + 设备审计日志；
   - `manager`（设备库管）：设备维护、审批借还、完结维修、查看设备审计日志（不可删报修、不可管人员与字典）；
   - `member`（设备成员）：查看设备台账、仅看本人借还与报修、提交借用申请/归还/报修，看不到台账与总控系统。
+- **团团周历（`weekly`）**：
+  - `admin`（周历管理员）：期次增删、全量活动审核与排序、排版导出、本系统人员 + 部门/学院字典 + 周历审计日志；
+  - `editor`（审核排版员）：期次编辑与状态流转、全量活动审核/驳回/导入导出、公众号排版与海报 ZIP 导出、周历审计日志；
+  - `dept_reporter`（校级部门填报员）：默认直达填报页，锁定校级部门层级，仅查看/改删本人填报（通过后锁定）；
+  - `college_reporter`（院级学院填报员）：默认直达填报页，锁定院级学院层级，仅查看/改删本人填报（通过后锁定）。

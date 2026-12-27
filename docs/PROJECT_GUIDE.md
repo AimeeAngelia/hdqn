@@ -21,11 +21,13 @@ flowchart LR
   Nginx -->|"/app/"| Login["统一登录入口"]
   Login -->|"仅归属 ledger"| Ledger["工作台账工作台<br/>(/app/ledger/*)"]
   Login -->|"仅归属 equipment"| Equip["设备管家工作台<br/>(/app/equipment/*)"]
+  Login -->|"仅归属 weekly"| Weekly["团团周历工作台<br/>(/app/weekly/*)"]
   Login -->|"总系统管理员 (isSuperAdmin)"| Admin["平台总控台<br/>(/app/admin/*) + 系统切换器"]
   Ledger --> API["Spring Boot 3.5<br/>(@RequireSystem + 细粒度校验)"]
   Equip --> API
+  Weekly --> API
   Admin --> API
-  API --> DB[("MySQL 8.0 (14 张范式化表)")]
+  API --> DB[("MySQL 8.0 (19 张范式化表)")]
 ```
 
 ---
@@ -51,6 +53,8 @@ flowchart LR
 | **计划分类 (`planCategories`)** | `ledger` | 工作台账、总控台 | **台账管理员** + 总系统管理员 |
 | **设备分类 (`categories`)** | `equipment` | 设备管家、总控台 | **设备管理员** + 总系统管理员 |
 | **存放位置 (`locations`)** | `equipment` | 设备管家、总控台 | **设备管理员** + 总系统管理员 |
+| **校团委部门 (`committeeUnits`)** | `weekly` | 团团周历、总控台 | **周历管理员** + 总系统管理员 |
+| **学院（部） (`colleges`)** | `weekly` | 团团周历、总控台 | **周历管理员** + 总系统管理员 |
 
 ### 2.3 审计日志分级隔离
 
@@ -92,16 +96,33 @@ flowchart LR
 | 设备审计日志 | ❌（403） | ✅ | ✅ |
 | 设备人员管理 / 设备分类与存放位置字典 | ❌（403） | ❌（403） | ✅ |
 
+### 3.3 团团周历系统（`weekly`）
+
+替代原有校级部门与院级学院两份 Excel 收集表及离线 HTML 排版工具，支持 **100% 结构化拆解填报、海报/二维码上传、审核流转、未报催报与微信公众号一键排版导出**。
+
+| 能力 | 校级部门填报员 (`dept_reporter`) | 院级学院填报员 (`college_reporter`) | 审核排版员 (`editor`) | 周历管理员 (`admin`) / 总管 |
+| --- | :---: | :---: | :---: | :---: |
+| 登录后默认入口 | 直达活动填报页 | 直达活动填报页 | 周历概览 | 周历概览 |
+| 新增/修改/删除本人未通过活动 | 仅校级 (`school`) | 仅院级 (`college`) | ✅ 全部 | ✅ 全部 |
+| 查看其他单位活动与联系人 | ❌（后端隔离） | ❌（后端隔离） | ✅ 全部 | ✅ 全部 |
+| 审核通过 / 驳回 / 排序 / 导入导出 Excel | ❌（403） | ❌（403） | ✅ | ✅ |
+| 公众号排版导出与海报 ZIP 打包 | ❌（403） | ❌（403） | ✅ | ✅ |
+| 期次编辑与状态切换 | ❌（403） | ❌（403） | ✅ | ✅ |
+| 新建 / 删除期次 | ❌（403） | ❌（403） | ❌（403） | ✅ |
+| 周历审计日志 | ❌（403） | ❌（403） | ✅ | ✅ |
+| 周历人员管理 / 部门与学院字典 | ❌（403） | ❌（403） | ❌（403） | ✅ |
+
 ---
 
-## 4. 数据库 14 表范式结构（Flyway V1）
+## 4. 数据库 19 表范式结构（Flyway V1）
 
 所有建表语句位于 [V1__init_schema.sql](../backend/src/main/resources/db/migration/V1__init_schema.sql)：
-- **平台治理域（3 张）**：`systems`（子系统注册表）、`users`（`is_super_admin`）、`user_system_roles`（`(user_id, system_code)` 唯一约束）。
-- **分级字典域（4 张）**：`departments`、`plan_categories`、`equipment_categories`、`equipment_locations`。
+- **平台治理域（3 张）**：`systems`（子系统注册表）、`users`（`is_super_admin`、可选 `default_unit_type`/`default_unit_id`）、`user_system_roles`（`(user_id, system_code)` 唯一约束）。
+- **分级字典域（6 张）**：`departments`、`plan_categories`、`equipment_categories`、`equipment_locations`、`weekly_committee_units`、`weekly_colleges`。
 - **审计域（1 张）**：`audit_logs`（含 `system_code` 与索引）。
 - **工作台账域（3 张）**：`ledger_plans`、`ledger_articles`（单向外键 `plan_id UNIQUE ON DELETE SET NULL`）、`ledger_events`。
 - **设备管家域（3 张）**：`equipment_devices`、`equipment_borrows`（无冗余 `borrower_name`，统一 `JOIN users`）、`equipment_repairs`。
+- **团团周历域（3 张）**：`weekly_issues`、`weekly_files`、`weekly_activities`。
 
 ---
 

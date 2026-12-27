@@ -11,6 +11,7 @@ const MODULE_LABEL: Record<string, { label: string; color: string }> = {
   auth: { label: '认证安全', color: 'gold' },
   ledger: { label: '工作台账', color: 'blue' },
   equipment: { label: '设备管家', color: 'cyan' },
+  weekly: { label: '团团周历', color: 'volcano' },
   system: { label: '系统管理', color: 'purple' },
 }
 
@@ -120,8 +121,8 @@ export default function AuditLogsPage({ scope }: { scope: SystemCode }) {
           <h1 className="page-title">{isGlobal ? '全站审计日志' : `${SYSTEM_LABEL[scope]}审计日志`}</h1>
           <p className="page-sub">
             {isGlobal
-              ? '全平台操作留痕与字段级变更快照，支持按子系统与模块联合追溯'
-              : `仅展示${SYSTEM_LABEL[scope]}范围内的业务、人员与字典操作日志`}
+              ? '查看全平台操作记录与变更详情'
+              : `查看${SYSTEM_LABEL[scope]}范围内的业务与管理操作记录`}
           </p>
         </div>
         <Button icon={<ReloadOutlined />} onClick={load} loading={loading}>
@@ -144,6 +145,7 @@ export default function AuditLogsPage({ scope }: { scope: SystemCode }) {
                 { value: 'admin', label: '平台总控台' },
                 { value: 'ledger', label: '工作台账' },
                 { value: 'equipment', label: '设备管家' },
+                { value: 'weekly', label: '团团周历' },
               ]}
             />
           )}
@@ -159,6 +161,7 @@ export default function AuditLogsPage({ scope }: { scope: SystemCode }) {
               { value: 'auth', label: '认证安全' },
               { value: 'ledger', label: '工作台账' },
               { value: 'equipment', label: '设备管家' },
+              { value: 'weekly', label: '团团周历' },
               { value: 'system', label: '系统管理' },
             ]}
           />

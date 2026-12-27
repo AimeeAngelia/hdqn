@@ -308,6 +308,27 @@ if (!intro || reduce) {
 const yr = $('#year')
 if (yr) yr.textContent = String(new Date().getFullYear())
 
+/* 移动端导航抽屉 */
+const menuToggle = $<HTMLButtonElement>('#menuToggle')
+const mobileDrawer = $('#mobileDrawer')
+if (menuToggle && mobileDrawer) {
+  const closeDrawer = () => {
+    mobileDrawer.hidden = true
+    menuToggle.setAttribute('aria-expanded', 'false')
+  }
+  menuToggle.addEventListener('click', () => {
+    const nextOpen = mobileDrawer.hidden
+    mobileDrawer.hidden = !nextOpen
+    menuToggle.setAttribute('aria-expanded', String(nextOpen))
+  })
+  $$('a', mobileDrawer).forEach((link) => {
+    link.addEventListener('click', closeDrawer)
+  })
+  window.addEventListener('resize', () => {
+    if (window.innerWidth > 900) closeDrawer()
+  })
+}
+
 layout()
 frame()
 window.addEventListener('load', () => {

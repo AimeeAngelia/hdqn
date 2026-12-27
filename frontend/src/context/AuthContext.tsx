@@ -11,6 +11,10 @@ export interface AuthContextValue {
   isLedgerAdmin: boolean
   isEquipmentAdmin: boolean
   canManageEquipment: boolean
+  isWeeklyAdmin: boolean
+  canReviewWeekly: boolean
+  isWeeklyDeptReporter: boolean
+  isWeeklyCollegeReporter: boolean
   onLogout: () => void
 }
 

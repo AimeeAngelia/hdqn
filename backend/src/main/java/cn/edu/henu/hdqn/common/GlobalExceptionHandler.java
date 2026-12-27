@@ -11,6 +11,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
@@ -51,6 +52,12 @@ public class GlobalExceptionHandler {
     log.warn("数据完整性异常", error);
     return ResponseEntity.status(HttpStatus.CONFLICT)
         .body(ApiResponse.error(409, "数据冲突或约束未满足"));
+  }
+
+  @ExceptionHandler(MaxUploadSizeExceededException.class)
+  public ResponseEntity<ApiResponse<Void>> handleUploadTooLarge(MaxUploadSizeExceededException error) {
+    return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+        .body(ApiResponse.error(413, "上传文件大小超过限制（单张图片最大 10MB）"));
   }
 
   @ExceptionHandler(NoResourceFoundException.class)

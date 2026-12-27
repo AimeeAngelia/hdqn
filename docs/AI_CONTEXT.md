@@ -20,13 +20,13 @@ Dense machine-oriented reference for LLMs and coding agents. For human prose, se
 5. Never mutate `V1__init_schema.sql` once deployed in production; add `V2__*.sql` for future schema changes.
 6. **Multi-system RBAC model**:
    - Unified login entry (`/app/`, `POST /api/v1/auth/login`) with `hdqn_session` HttpOnly HMAC-SHA256 cookie.
-   - `users.is_super_admin` grants full access to `admin`, `ledger`, `equipment`.
-   - `user_system_roles (user_id, system_code, role)` binds non-super-admins to business systems (`ledger`: `admin`/`member`; `equipment`: `admin`/`manager`/`member`).
+   - `users.is_super_admin` grants full access to `admin`, `ledger`, `equipment`, `weekly`.
+   - `user_system_roles (user_id, system_code, role)` binds non-super-admins to business systems (`ledger`: `admin`/`member`; `equipment`: `admin`/`manager`/`member`; `weekly`: `admin`/`editor`/`dept_reporter`/`college_reporter`).
    - Users with `superAdmin=false` and empty `systemRoles` are rejected at login with HTTP `403`.
    - Annotate every business controller with `@RequireSystem("<system>")` and privileged methods with `roles = {...}`. Never reintroduce global single-role `@RequireRole`.
-   - Scoped user management (`?scope=admin|ledger|equipment`): sub-admins CANNOT see/edit/reset/delete `superAdmin` accounts; for cross-system shared accounts (`systemRoles.size() > 1`), sub-admins may ONLY update the role inside their own scope or unbind (`DELETE /bind?scope=`).
-   - Scoped dicts: `departments` is `global` (read-only for sub-systems, write ONLY by `superAdmin`); `planCategories` is owned by `ledger`; `categories` & `locations` are owned by `equipment`.
-   - Scoped audit logs: every `audit.log(...)` call takes `(systemCode, module, user, ...)`. Queries require `?scope=admin|ledger|equipment` (`ledger` admin -> `ledger`, `equipment` admin/manager -> `equipment`, `superAdmin` -> all).
+   - Scoped user management (`?scope=admin|ledger|equipment|weekly`): sub-admins CANNOT see/edit/reset/delete `superAdmin` accounts; for cross-system shared accounts (`systemRoles.size() > 1`), sub-admins may ONLY update the role inside their own scope or unbind (`DELETE /bind?scope=`).
+   - Scoped dicts: `departments` is `global` (read-only for sub-systems, write ONLY by `superAdmin`); `planCategories` is owned by `ledger`; `categories` & `locations` are owned by `equipment`; `committeeUnits` & `colleges` are owned by `weekly`.
+   - Scoped audit logs: every `audit.log(...)` call takes `(systemCode, module, user, ...)`. Queries require `?scope=admin|ledger|equipment|weekly` (`ledger` admin -> `ledger`, `equipment` admin/manager -> `equipment`, `weekly` admin/editor -> `weekly`, `superAdmin` -> all).
 7. **Vite MPA isolation**:
    - `frontend/index.html` (`/`) → `src/portal/main.ts` + `portal.css` + `/fonts/fonts.css`. MUST stay completely free of `react`, `antd`, `echarts`, and `xlsx`.
    - `frontend/app/index.html` (`/app/`) → `src/main.tsx`.
@@ -46,7 +46,8 @@ Dense machine-oriented reference for LLMs and coding agents. For human prose, se
 - `system/audit/` — `AuditLogView` (`systemCode`), `AuditRepository`, `AuditService`, `AuditController`.
 - `ledger/` — `@RequireSystem("ledger")`: `article/`, `plan/`, `event/`, `meta/` (merges `planCategories` dict), `stats/`. Ownership checks use `user.isLedgerAdmin()`.
 - `equipment/` — `@RequireSystem("equipment")`: `device/` (write requires `admin`/`manager`), `borrow/` (approve/reject requires `admin`/`manager`; list/overdue/return/cancel scoped for `member`), `repair/` (resolve requires `admin`/`manager`; delete requires `admin`), `dashboard/`.
-- Tests: `AuthAndRbacIntegrationTest`, `LedgerWorkflowIntegrationTest`, `EquipmentWorkflowIntegrationTest`.
+- `weekly/` — `@RequireSystem("weekly")`: `file/` (image upload/download `<= 10MB` under `${UPLOAD_DIR}/weekly/yyyy-MM/`), `issue/` (CRUD & status workflow), `activity/` (structured Row 2 fields, role-locked `school`/`college`, reporter isolation, review/reorder/batch import), `dashboard/` (totals, missing-unit coverage, trend, campus distribution).
+- Tests: `AuthAndRbacIntegrationTest`, `LedgerWorkflowIntegrationTest`, `EquipmentWorkflowIntegrationTest`, `WeeklyWorkflowIntegrationTest`.
 
 ### Frontend (`frontend/src/`)
 - `portal/{main.ts,portal.css}` — Standalone portal (no React/AntD).
@@ -59,16 +60,18 @@ Dense machine-oriented reference for LLMs and coding agents. For human prose, se
 - `pages/system/{UsersPage.tsx,DictsPage.tsx,AuditLogsPage.tsx}` — Reusable scoped management pages accepting `{ scope: SystemCode }`.
 - `pages/ledger/*`, `pages/equipment/*`, `pages/auth/LoginPage.tsx`.
 
-## 4. Database Schema (`V1__init_schema.sql`, 14 tables)
+## 4. Database Schema (`V1__init_schema.sql`, 19 tables)
 
 | Table | Key Constraints |
 | --- | --- |
-| `systems` | PK `code` (`ledger`, `equipment`) |
+| `systems` | PK `code` (`ledger`, `equipment`, `weekly`) |
 | `departments` | PK `id`, UK `name` (global dict) |
 | `plan_categories` | PK `id`, UK `name` (`ledger` dict) |
 | `equipment_categories` | PK `id`, UK `name` (`equipment` dict) |
 | `equipment_locations` | PK `id`, UK `name` (`equipment` dict) |
-| `users` | PK `id`, UK `username`, `is_super_admin`, FK `department_id` |
+| `weekly_committee_units` | PK `id`, UK `name` (`weekly` dict, 5 committee units) |
+| `weekly_colleges` | PK `id`, UK `name` (`weekly` dict, 36 colleges/institutes) |
+| `users` | PK `id`, UK `username`, `is_super_admin`, FK `department_id`, optional `default_unit_type`/`default_unit_id` |
 | `user_system_roles` | PK `id`, UK `(user_id, system_code)`, FK `user_id ON DELETE CASCADE`, FK `system_code` |
 | `audit_logs` | PK `id`, `system_code`, `module`, indexed by `created_at`, `system_code`, `module`, `username`, `action` |
 | `ledger_plans` | PK `id`, FK `owner_id -> users(id)` |
@@ -77,6 +80,9 @@ Dense machine-oriented reference for LLMs and coding agents. For human prose, se
 | `equipment_devices` | PK `id`, UK `code`, FK `category_id`, FK `location_id` |
 | `equipment_borrows` | PK `id`, FK `device_id`, `applicant_id`, `department_id`, `approver_id` |
 | `equipment_repairs` | PK `id`, FK `device_id`, `reporter_id` |
+| `weekly_issues` | PK `id`, `week_label`, `date_range`, `status`, intro/outro template fields |
+| `weekly_files` | PK `id`, `original_name`, `content_type`, `storage_path`, FK `uploader_id -> users(id)` |
+| `weekly_activities` | PK `id`, FK `issue_id ON DELETE CASCADE`, `level` (`school`/`college`), structured Row 2 fields, `signup_qr_file_id`, `posters_json`, `status`, `sort_order`, FK `owner_id` |
 
 ## 5. Verification Commands
 

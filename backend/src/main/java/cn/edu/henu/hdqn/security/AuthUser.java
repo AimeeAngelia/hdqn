@@ -14,6 +14,8 @@ public record AuthUser(
     boolean superAdmin,
     Map<String, String> systemRoles,
     Long departmentId,
+    String defaultUnitType,
+    Long defaultUnitId,
     String phone,
     boolean active,
     LocalDateTime createdAt,
@@ -79,6 +81,22 @@ public record AuthUser(
     return hasAnyRoleIn(SystemRegistry.EQUIPMENT, SystemRegistry.ROLE_ADMIN, SystemRegistry.ROLE_MANAGER);
   }
 
+  public boolean isWeeklyAdmin() {
+    return isSystemAdmin(SystemRegistry.WEEKLY);
+  }
+
+  public boolean canReviewWeekly() {
+    return hasAnyRoleIn(SystemRegistry.WEEKLY, SystemRegistry.ROLE_ADMIN, SystemRegistry.ROLE_EDITOR);
+  }
+
+  public boolean isWeeklyDeptReporter() {
+    return !superAdmin && SystemRegistry.ROLE_DEPT_REPORTER.equals(systemRoles.get(SystemRegistry.WEEKLY));
+  }
+
+  public boolean isWeeklyCollegeReporter() {
+    return !superAdmin && SystemRegistry.ROLE_COLLEGE_REPORTER.equals(systemRoles.get(SystemRegistry.WEEKLY));
+  }
+
   public List<String> accessibleSystems() {
     List<String> list = new ArrayList<>();
     if (superAdmin) {
@@ -126,6 +144,8 @@ public record AuthUser(
         systemRoles,
         accessibleSystems(),
         departmentId,
+        defaultUnitType,
+        defaultUnitId,
         phone,
         active,
         createdAt);
@@ -139,6 +159,8 @@ public record AuthUser(
       Map<String, String> systemRoles,
       List<String> accessibleSystems,
       Long departmentId,
+      String defaultUnitType,
+      Long defaultUnitId,
       String phone,
       boolean active,
       LocalDateTime createdAt) {

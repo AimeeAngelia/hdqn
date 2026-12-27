@@ -60,7 +60,7 @@ class AuthAndRbacIntegrationTest {
     // 平台总控台概览与目录
     mvc.perform(get("/api/v1/system/catalog").cookie(superCookie))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.data.length()").value(2));
+        .andExpect(jsonPath("$.data.length()").value(3));
     mvc.perform(get("/api/v1/system/overview").cookie(superCookie))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.superAdmins").value(1));

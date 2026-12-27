@@ -32,7 +32,8 @@ public class UserRepository {
 
   public Optional<AuthUser> findAuthByUsername(String username) {
     List<AuthUser> rows = jdbc.query(
-        "SELECT id, username, display_name, password_hash, is_super_admin, department_id, phone, active, created_at"
+        "SELECT id, username, display_name, password_hash, is_super_admin, department_id,"
+            + " default_unit_type, default_unit_id, phone, active, created_at"
             + " FROM users WHERE username = ?",
         (rs, rowNum) -> mapAuthBase(rs), username);
     if (rows.isEmpty()) {
@@ -44,7 +45,8 @@ public class UserRepository {
 
   public Optional<AuthUser> findAuthById(long id) {
     List<AuthUser> rows = jdbc.query(
-        "SELECT id, username, display_name, password_hash, is_super_admin, department_id, phone, active, created_at"
+        "SELECT id, username, display_name, password_hash, is_super_admin, department_id,"
+            + " default_unit_type, default_unit_id, phone, active, created_at"
             + " FROM users WHERE id = ?",
         (rs, rowNum) -> mapAuthBase(rs), id);
     if (rows.isEmpty()) {
@@ -62,9 +64,17 @@ public class UserRepository {
   public UserView findViewById(long id, String scope) {
     List<UserView> rows = jdbc.query("""
         SELECT u.id, u.username, u.display_name, u.is_super_admin, u.department_id, d.name AS department_name,
+               u.default_unit_type, u.default_unit_id,
+               CASE
+                 WHEN u.default_unit_type = 'school' THEN cu.name
+                 WHEN u.default_unit_type = 'college' THEN cl.name
+                 ELSE NULL
+               END AS default_unit_name,
                u.phone, u.active, u.created_at, u.updated_at
         FROM users u
         LEFT JOIN departments d ON d.id = u.department_id
+        LEFT JOIN weekly_committee_units cu ON u.default_unit_type = 'school' AND cu.id = u.default_unit_id
+        LEFT JOIN weekly_colleges cl ON u.default_unit_type = 'college' AND cl.id = u.default_unit_id
         WHERE u.id = ?
         """, (rs, rowNum) -> mapViewBase(rs), id);
     if (rows.isEmpty()) {
@@ -117,9 +127,17 @@ public class UserRepository {
     String cond = where.isEmpty() ? "" : " WHERE " + String.join(" AND ", where);
     List<UserView> bases = jdbc.query("""
         SELECT u.id, u.username, u.display_name, u.is_super_admin, u.department_id, d.name AS department_name,
+               u.default_unit_type, u.default_unit_id,
+               CASE
+                 WHEN u.default_unit_type = 'school' THEN cu.name
+                 WHEN u.default_unit_type = 'college' THEN cl.name
+                 ELSE NULL
+               END AS default_unit_name,
                u.phone, u.active, u.created_at, u.updated_at
         FROM users u
         LEFT JOIN departments d ON d.id = u.department_id
+        LEFT JOIN weekly_committee_units cu ON u.default_unit_type = 'school' AND cu.id = u.default_unit_id
+        LEFT JOIN weekly_colleges cl ON u.default_unit_type = 'college' AND cl.id = u.default_unit_id
         """ + joinSql + cond + " ORDER BY u.id ASC", (rs, rowNum) -> mapViewBase(rs), params.toArray());
 
     if (bases.isEmpty()) {
@@ -174,12 +192,20 @@ public class UserRepository {
 
   public long insert(String username, String displayName, String passwordHash, boolean superAdmin,
       Long departmentId, String phone, boolean active, Map<String, String> systemRoles, LocalDateTime now) {
+    return insert(username, displayName, passwordHash, superAdmin, departmentId, null, null, phone, active,
+        systemRoles, now);
+  }
+
+  public long insert(String username, String displayName, String passwordHash, boolean superAdmin,
+      Long departmentId, String defaultUnitType, Long defaultUnitId, String phone, boolean active,
+      Map<String, String> systemRoles, LocalDateTime now) {
     KeyHolder keys = new GeneratedKeyHolder();
     jdbc.update(connection -> {
       PreparedStatement ps = connection.prepareStatement("""
           INSERT INTO users
-            (username, display_name, password_hash, is_super_admin, department_id, phone, active, created_at, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            (username, display_name, password_hash, is_super_admin, department_id, default_unit_type, default_unit_id,
+             phone, active, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           """, new String[] {"id"});
       ps.setString(1, username);
       ps.setString(2, displayName);
@@ -190,10 +216,20 @@ public class UserRepository {
       } else {
         ps.setLong(5, departmentId);
       }
-      ps.setString(6, phone);
-      ps.setInt(7, active ? 1 : 0);
-      ps.setTimestamp(8, Timestamp.valueOf(now));
-      ps.setTimestamp(9, Timestamp.valueOf(now));
+      if (defaultUnitType == null) {
+        ps.setNull(6, Types.VARCHAR);
+      } else {
+        ps.setString(6, defaultUnitType);
+      }
+      if (defaultUnitId == null) {
+        ps.setNull(7, Types.BIGINT);
+      } else {
+        ps.setLong(7, defaultUnitId);
+      }
+      ps.setString(8, phone);
+      ps.setInt(9, active ? 1 : 0);
+      ps.setTimestamp(10, Timestamp.valueOf(now));
+      ps.setTimestamp(11, Timestamp.valueOf(now));
       return ps;
     }, keys);
     Number key = keys.getKey();
@@ -204,20 +240,31 @@ public class UserRepository {
     return userId;
   }
 
-  public void update(long id, String displayName, boolean superAdmin, Long departmentId, String phone,
-      boolean active, LocalDateTime now) {
+  public void update(long id, String displayName, boolean superAdmin, Long departmentId,
+      String defaultUnitType, Long defaultUnitId, String phone, boolean active, LocalDateTime now) {
     jdbc.update("""
-        UPDATE users SET display_name = ?, is_super_admin = ?, department_id = ?, phone = ?, active = ?, updated_at = ?
+        UPDATE users
+        SET display_name = ?, is_super_admin = ?, department_id = ?, default_unit_type = ?, default_unit_id = ?,
+            phone = ?, active = ?, updated_at = ?
         WHERE id = ?
-        """, displayName, superAdmin ? 1 : 0, departmentId, phone, active ? 1 : 0, Timestamp.valueOf(now), id);
+        """, displayName, superAdmin ? 1 : 0, departmentId, defaultUnitType, defaultUnitId,
+        phone, active ? 1 : 0, Timestamp.valueOf(now), id);
   }
 
-  public void updateProfile(long id, String displayName, Long departmentId, String phone,
-      boolean active, LocalDateTime now) {
+  public void updateProfile(long id, String displayName, Long departmentId,
+      String defaultUnitType, Long defaultUnitId, String phone, boolean active, LocalDateTime now) {
     jdbc.update("""
-        UPDATE users SET display_name = ?, department_id = ?, phone = ?, active = ?, updated_at = ?
+        UPDATE users
+        SET display_name = ?, department_id = ?, default_unit_type = ?, default_unit_id = ?,
+            phone = ?, active = ?, updated_at = ?
         WHERE id = ?
-        """, displayName, departmentId, phone, active ? 1 : 0, Timestamp.valueOf(now), id);
+        """, displayName, departmentId, defaultUnitType, defaultUnitId,
+        phone, active ? 1 : 0, Timestamp.valueOf(now), id);
+  }
+
+  public void updateDefaultUnit(long id, String defaultUnitType, Long defaultUnitId, LocalDateTime now) {
+    jdbc.update("UPDATE users SET default_unit_type = ?, default_unit_id = ?, updated_at = ? WHERE id = ?",
+        defaultUnitType, defaultUnitId, Timestamp.valueOf(now), id);
   }
 
   public void updatePassword(long id, String passwordHash, LocalDateTime now) {
@@ -288,6 +335,8 @@ public class UserRepository {
   private AuthUser mapAuthBase(ResultSet rs) throws SQLException {
     long deptRaw = rs.getLong("department_id");
     Long deptId = rs.wasNull() ? null : deptRaw;
+    long unitRaw = rs.getLong("default_unit_id");
+    Long unitId = rs.wasNull() ? null : unitRaw;
     Timestamp created = rs.getTimestamp("created_at");
     return new AuthUser(
         rs.getLong("id"),
@@ -296,6 +345,8 @@ public class UserRepository {
         rs.getInt("is_super_admin") == 1,
         Map.of(),
         deptId,
+        rs.getString("default_unit_type"),
+        unitId,
         rs.getString("phone"),
         rs.getInt("active") == 1,
         created == null ? null : created.toLocalDateTime(),
@@ -304,12 +355,15 @@ public class UserRepository {
 
   private AuthUser withRoles(AuthUser base, Map<String, String> roles) {
     return new AuthUser(base.id(), base.username(), base.displayName(), base.superAdmin(), roles,
-        base.departmentId(), base.phone(), base.active(), base.createdAt(), base.passwordHash());
+        base.departmentId(), base.defaultUnitType(), base.defaultUnitId(),
+        base.phone(), base.active(), base.createdAt(), base.passwordHash());
   }
 
   private UserView mapViewBase(ResultSet rs) throws SQLException {
     long deptRaw = rs.getLong("department_id");
     Long deptId = rs.wasNull() ? null : deptRaw;
+    long unitRaw = rs.getLong("default_unit_id");
+    Long unitId = rs.wasNull() ? null : unitRaw;
     Timestamp created = rs.getTimestamp("created_at");
     Timestamp updated = rs.getTimestamp("updated_at");
     return new UserView(
@@ -322,6 +376,9 @@ public class UserRepository {
         false,
         deptId,
         rs.getString("department_name"),
+        rs.getString("default_unit_type"),
+        unitId,
+        rs.getString("default_unit_name"),
         rs.getString("phone"),
         rs.getInt("active") == 1,
         created == null ? null : created.toLocalDateTime(),
@@ -349,6 +406,9 @@ public class UserRepository {
         shared,
         base.departmentId(),
         base.departmentName(),
+        base.defaultUnitType(),
+        base.defaultUnitId(),
+        base.defaultUnitName(),
         base.phone(),
         base.active(),
         base.createdAt(),

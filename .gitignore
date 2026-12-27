@@ -38,3 +38,5 @@ logs/
 backups/
 *.sql.gz
 tmp/
+uploads/
+团团周历/

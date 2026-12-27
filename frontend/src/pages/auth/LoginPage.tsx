@@ -21,56 +21,49 @@ export default function LoginPage({ onSuccess }: { onSuccess: (user: User) => vo
   }
 
   return (
-    <div className="login-page">
-      <div className="login-grid">
-        <section className="login-hero">
-          <div className="login-hero-brand">
-            <div className="brand-mark brand-mark-lg">青</div>
-            <div>
-              <div className="login-hero-title">河大青年融媒体中心</div>
-              <div className="login-hero-sub">HENU YOUTH · UNIFIED WORK PLATFORM</div>
+    <div className="login-page-light">
+      <header className="login-topbar">
+        <a href="/" className="login-brand-link">
+          <span className="login-brand-mark">青</span>
+          <span className="login-brand-name">
+            河大青年
+            <small>YOUTH MEDIA CENTER</small>
+          </span>
+        </a>
+        <a href="/" className="login-home-link">
+          <ArrowLeftOutlined /> 返回河大青年首页
+        </a>
+      </header>
+
+      <main className="login-center">
+        <section className="login-paper-card" aria-label="账号登录">
+          <div className="login-paper-accent" aria-hidden="true" />
+          <div className="login-paper-head">
+            <div className="login-paper-emblem" aria-hidden="true">
+              青
             </div>
-          </div>
-
-          <h1 className="login-headline">
-            统一登录入口
-            <br />
-            按所属系统，自动分流。
-          </h1>
-          <p className="login-desc">
-            根据登录账号的授权范围，自动进入平台总控台、工作台账或设备管家。不同部门数据与管理权限严格隔离，全操作审计留痕。
-          </p>
-
-          <div className="login-pills">
-            <span>统一身份认证</span>
-            <span>多系统权限隔离</span>
-            <span>分级管理员治理</span>
-            <span>全量操作留痕</span>
-          </div>
-        </section>
-
-        <section className="login-card">
-          <div className="login-card-head">
-            <a href="/" className="login-back-link">
-              <ArrowLeftOutlined /> 返回河大青年首页
-            </a>
-            <h2>登录河大青年工作平台</h2>
-            <p>使用管理员分配的账号登录，系统将自动进入您所属的工作台</p>
+            <h1>河大青年 · 综合工作平台</h1>
+            <p className="login-paper-org">河南大学青年融媒体中心</p>
+            <p className="login-paper-tip">请使用中心分配的账号登录</p>
           </div>
 
           <Form layout="vertical" size="large" onFinish={handleFinish} autoComplete="off">
             <Form.Item name="username" label="账号" rules={[{ required: true, message: '请输入账号' }]}>
-              <Input prefix={<UserOutlined />} placeholder="请输入用户名" autoFocus />
+              <Input prefix={<UserOutlined />} placeholder="请输入账号" autoFocus />
             </Form.Item>
-            <Form.Item name="password" label="口令" rules={[{ required: true, message: '请输入口令' }]}>
-              <Input.Password prefix={<LockOutlined />} placeholder="请输入登录口令" />
+            <Form.Item name="password" label="密码" rules={[{ required: true, message: '请输入密码' }]}>
+              <Input.Password prefix={<LockOutlined />} placeholder="请输入密码" />
             </Form.Item>
-            <Button type="primary" htmlType="submit" block loading={loading} style={{ height: 44, marginTop: 8 }}>
+            <Button type="primary" htmlType="submit" block loading={loading} className="login-paper-submit">
               登 录
             </Button>
           </Form>
         </section>
-      </div>
+      </main>
+
+      <footer className="login-paper-foot">
+        © {new Date().getFullYear()} 河南大学青年融媒体中心 · 内部办公系统
+      </footer>
     </div>
   )
 }

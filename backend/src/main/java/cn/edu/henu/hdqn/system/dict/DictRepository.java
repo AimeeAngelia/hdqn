@@ -27,7 +27,9 @@ public class DictRepository {
       "departments", new DictSpec("departments", "部门", SCOPE_GLOBAL),
       "plancategories", new DictSpec("plan_categories", "计划分类", SystemRegistry.LEDGER),
       "categories", new DictSpec("equipment_categories", "设备分类", SystemRegistry.EQUIPMENT),
-      "locations", new DictSpec("equipment_locations", "存放位置", SystemRegistry.EQUIPMENT));
+      "locations", new DictSpec("equipment_locations", "存放位置", SystemRegistry.EQUIPMENT),
+      "committeeunits", new DictSpec("weekly_committee_units", "校团委部门", SystemRegistry.WEEKLY),
+      "colleges", new DictSpec("weekly_colleges", "学院（部）", SystemRegistry.WEEKLY));
 
   private final JdbcTemplate jdbc;
 

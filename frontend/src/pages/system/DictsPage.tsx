@@ -6,16 +6,19 @@ import { SYSTEM_LABEL } from '../../lib/labels'
 import type { DictItem, DictType, SystemCode } from '../../types/common'
 
 const TAB_LABELS: Record<DictType, string> = {
-  departments: '中心部门（全局公共）',
+  departments: '中心部门（公共）',
   planCategories: '计划分类（工作台账）',
   categories: '设备分类（设备管家）',
   locations: '存放位置（设备管家）',
+  committeeUnits: '校团委部门（团团周历）',
+  colleges: '学院（部）（团团周历）',
 }
 
 const SCOPE_TABS: Record<SystemCode, DictType[]> = {
-  admin: ['departments', 'planCategories', 'categories', 'locations'],
+  admin: ['departments', 'planCategories', 'categories', 'locations', 'committeeUnits', 'colleges'],
   ledger: ['planCategories', 'departments'],
   equipment: ['categories', 'locations', 'departments'],
+  weekly: ['committeeUnits', 'colleges', 'departments'],
 }
 
 export default function DictsPage({ scope }: { scope: SystemCode }) {
@@ -88,8 +91,8 @@ export default function DictsPage({ scope }: { scope: SystemCode }) {
           <h1 className="page-title">{scope === 'admin' ? '全平台字典' : `${SYSTEM_LABEL[scope]}字典管理`}</h1>
           <p className="page-sub">
             {scope === 'admin'
-              ? '总系统管理员可维护全局公共部门字典及各子系统专属字典'
-              : `维护${SYSTEM_LABEL[scope]}专属字典；全局公共「中心部门」字典仅总系统管理员可修改`}
+              ? '维护中心部门及各业务模块使用的基础选项'
+              : `维护${SYSTEM_LABEL[scope]}业务选项，「中心部门」由平台总控台统一维护`}
           </p>
         </div>
         {canWrite && (

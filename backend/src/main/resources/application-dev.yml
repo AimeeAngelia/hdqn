@@ -16,3 +16,4 @@ app:
   timezone: Asia/Shanghai
   cookie-secure: never
   seed-default-dicts: true
+  upload-dir: ${UPLOAD_DIR:${java.io.tmpdir}/hdqn-dev-uploads}

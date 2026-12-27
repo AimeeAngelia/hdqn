@@ -4,7 +4,10 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>河大青年 · 河南大学青年融媒体中心</title>
-<meta name="description" content="河南大学青年融媒体中心：五个中心，记录河大的每一天。" />
+<meta name="description" content="河南大学青年融媒体中心（校团委指导）：五个中心协同创作，记录校园每一天。" />
+<meta property="og:title" content="河大青年 · 河南大学青年融媒体中心" />
+<meta property="og:description" content="共青团河南大学委员会指导的校园融媒体组织，五个中心协同记录与传播校园故事。" />
+<meta property="og:type" content="website" />
 <meta name="theme-color" content="#ffffff" />
 <link
   rel="icon"
@@ -14,6 +17,8 @@
 <link rel="stylesheet" href="/fonts/fonts.css" />
 </head>
 <body>
+<a class="skip-link" href="#main-content">跳至正文</a>
+
 <!-- ===== 开屏 ===== -->
 <div class="intro" id="intro">
   <div class="intro-panels" aria-hidden="true">
@@ -52,22 +57,32 @@
     <span class="mark">青</span>
     <span class="bt">河大青年<small>YOUTH MEDIA CENTER</small></span>
   </a>
-  <nav class="menu">
+  <nav class="menu" id="mainMenu" aria-label="主导航">
     <a href="#about">关于中心</a>
     <a href="#depts">五个中心</a>
     <a href="#flow">生产流程</a>
     <a href="#join">加入我们</a>
   </nav>
   <div class="nav-right">
-    <a class="ledger-btn" id="ledgerLink" href="/app/" rel="noopener">
+    <a class="ledger-btn" id="ledgerLink" href="/app/">
       <b>工作平台</b>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
     </a>
-    <a class="nav-btn" href="#join">加入我们</a>
+    <button type="button" class="menu-toggle" id="menuToggle" aria-label="展开导航菜单" aria-expanded="false" aria-controls="mobileDrawer">
+      <span></span><span></span><span></span>
+    </button>
   </div>
 </header>
 
-<main>
+<nav class="mobile-drawer" id="mobileDrawer" aria-label="移动端导航" hidden>
+  <a href="#about">关于中心</a>
+  <a href="#depts">五个中心</a>
+  <a href="#flow">生产流程</a>
+  <a href="#join">加入我们</a>
+  <a href="/app/">进入工作平台</a>
+</nav>
+
+<main id="main-content">
 <!-- ===== 首屏 ===== -->
 <section class="hero" id="top">
   <div class="blob b1" aria-hidden="true"></div>
@@ -81,19 +96,19 @@
         <span class="split">河大</span><span class="split grad">青年</span>
       </h1>
       <p class="hero-sub">记录河大，也记录<b>你</b>。</p>
-      <p class="hero-desc">五个中心，一台内容机器。从选题会上的争论到凌晨的最后一次校对，我们把校园的每一天，做成可以被记住的东西。</p>
+      <p class="hero-desc">五个中心，协同创作。从选题会上的反复推敲到发布前的最后一次校对，我们以专业与温度记录校园的每一天。</p>
       <div class="hero-cta">
         <a class="btn btn-fill" href="#depts">
           <span>认识五个中心</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </a>
         <a class="btn btn-line" href="#about"><span>中心简介</span></a>
       </div>
       <div class="hero-stats">
         <div class="stat" style="--c:var(--pink)"><b data-count="5" data-pad="2">05</b><span>中心协同</span></div>
         <div class="stat" style="--c:var(--blue)"><b data-count="3" data-pad="2">03</b><span>平台矩阵</span></div>
-        <div class="stat" style="--c:var(--teal)"><b data-count="24" data-suffix="H">24H</b><span>响应速度</span></div>
-        <div class="stat" style="--c:var(--orange)"><b data-count="365">365</b><span>天在线</span></div>
+        <div class="stat" style="--c:var(--teal)"><b data-count="8" data-pad="2">08</b><span>审校环节</span></div>
+        <div class="stat" style="--c:var(--orange)"><b>全年</b><span>持续记录</span></div>
       </div>
     </div>
 
@@ -102,8 +117,8 @@
       <div class="orbit o2"></div>
       <div class="orbit o3"></div>
       <div class="art-core"><span>青</span></div>
-      <div class="pill-tag">EST. 2026 · 校园媒体</div>
-      <div class="pill-tag two">招新中</div>
+      <div class="pill-tag">河南大学 · 校团委指导</div>
+      <div class="pill-tag two">青年在现场</div>
       <svg class="sticker" viewBox="0 0 120 120">
         <defs><path id="circlePath" d="M60,60 m-42,0 a42,42 0 1,1 84,0 a42,42 0 1,1 -84,0"/></defs>
         <circle cx="60" cy="60" r="56" fill="#fff"/>
@@ -134,14 +149,14 @@
     <h2 class="h2 wipe reveal">我们不只发稿子，<br>我们生产<span class="hl">记忆</span>。</h2>
     <div class="about-grid">
       <div class="about-text reveal" style="--d:.1s">
-        <p class="lead"><b>河南大学青年融媒体中心</b>是校团委指导下的校园媒体组织，承担学校共青团宣传阵地的内容生产与运营。微信公众号、微博，以及校内官网的「河大青年」栏目——你在校园里刷到的每一条推送，大概率都出自这里。</p>
-        <p class="lead">选题会上争论到熄灯的是我们，活动现场举着相机的是我们，凌晨还在改标题第十版的是我们，评论区里一条条回复“同学你好”的也是我们。</p>
-        <p class="lead">五个中心像一条流水线：有人负责发现故事，有人负责把它拍下来、剪出来，有人负责让它好看，有人负责让它被看见。</p>
+        <p class="lead"><b>河南大学青年融媒体中心</b>是在共青团河南大学委员会指导下开展工作的校级融媒体组织，承担学校共青团宣传阵地的内容生产与平台运营，覆盖微信公众号、官方微博及校内官网「河大青年」栏目。</p>
+        <p class="lead">选题会上反复推敲角度的是我们，活动现场举起相机记录瞬间的是我们，发布前逐字校对细节的是我们，评论区里耐心回应同学关切的也是我们。</p>
+        <p class="lead">五个中心紧密协同：有人发掘校园故事，有人记录画面与声音，有人打磨视觉与版式，有人连接读者与校园生活。</p>
       </div>
       <div class="cards reveal zoom" style="--d:.2s">
-        <div class="mini" style="--c:var(--pink)"><b>05</b><span>中心 · 从选题到发布全链路</span></div>
+        <div class="mini" style="--c:var(--pink)"><b>05</b><span>中心 · 从选题到发布全链路协同</span></div>
         <div class="mini" style="--c:var(--yellow);--fg:#101116"><b>03</b><span>平台 · 微信公众号 / 微博 / 校内官网「河大青年」</span></div>
-        <div class="mini" style="--c:var(--teal)"><b>24H</b><span>值班 · 校园大事发生时不缺席</span></div>
+        <div class="mini" style="--c:var(--teal)"><b>三审</b><span>三校 · 严谨把关每一篇内容</span></div>
       </div>
     </div>
     <blockquote class="quote reveal" style="--d:.1s">
@@ -241,17 +256,19 @@
         <p class="note">从选题到复盘，八个环节，每一环都有人签字。你看到的一条三分钟读完的推送，背后可能是三天。</p>
         <p class="hand">慢一点，才好看。</p>
       </aside>
-      <ol class="steps" id="steps">
-        <i class="fill" id="flowFill"></i>
-        <li class="step" style="--c:var(--pink)"><span class="step-no">STEP 01</span><h3>选题会</h3><p>每周一晚，五个中心把下一周的校园日历摊在桌上：哪件事值得写，哪个人值得拍。</p></li>
-        <li class="step" style="--c:var(--orange)"><span class="step-no">STEP 02</span><h3>报题定稿</h3><p>定角度、定形式、定发布时间。谁主笔、谁跟拍、谁做图，当场认领，不留模糊地带。</p></li>
-        <li class="step" style="--c:var(--yellow)"><span class="step-no">STEP 03</span><h3>实地采访</h3><p>约人、跑现场、录音、记下所有没被写进通稿的细节——细节才是故事。</p></li>
-        <li class="step" style="--c:var(--green)"><span class="step-no">STEP 04</span><h3>拍摄取材</h3><p>图片、视频、素材当天入库，命名归档，绝不隔夜。丢素材是这行最不可原谅的事故。</p></li>
-        <li class="step" style="--c:var(--teal)"><span class="step-no">STEP 05</span><h3>撰写精修</h3><p>初稿、二稿、三稿。标题改到第十版是常事，删掉一半的字往往才好看。</p></li>
-        <li class="step" style="--c:var(--blue)"><span class="step-no">STEP 06</span><h3>设计排版</h3><p>排版、配图、做头图，在手机上一屏一屏地试，直到滑动的时候不觉得累。</p></li>
-        <li class="step" style="--c:var(--violet)"><span class="step-no">STEP 07</span><h3>三审三校</h3><p>中心初审、复审、指导老师终审。错一个字、错一个职务，都要退回去重改。</p></li>
-        <li class="step" style="--c:var(--pink)"><span class="step-no">STEP 08</span><h3>发布复盘</h3><p>定时推送，盯完首小时的阅读曲线，第二天开会复盘，把经验写进下一篇。</p></li>
-      </ol>
+      <div class="steps-wrap">
+        <i class="fill" id="flowFill" aria-hidden="true"></i>
+        <ol class="steps" id="steps">
+          <li class="step" style="--c:var(--pink)"><span class="step-no">STEP 01</span><h3>选题会</h3><p>每周一晚，五个中心共同梳理校园周历与重要节点，确定本周重点选题方向。</p></li>
+          <li class="step" style="--c:var(--orange)"><span class="step-no">STEP 02</span><h3>报题定稿</h3><p>明确主题立意、呈现形式与发布计划，落实主笔、跟拍、视觉与审核分工。</p></li>
+          <li class="step" style="--c:var(--yellow)"><span class="step-no">STEP 03</span><h3>实地采访</h3><p>深入活动一线开展采访记录，核实事实细节，留存有温度的校园故事。</p></li>
+          <li class="step" style="--c:var(--green)"><span class="step-no">STEP 04</span><h3>拍摄取材</h3><p>图文与音视频素材当日规范命名入库归档，确保原始资料安全可溯源。</p></li>
+          <li class="step" style="--c:var(--teal)"><span class="step-no">STEP 05</span><h3>撰写精修</h3><p>经过初稿撰写、结构润色与标题打磨，力求语言准确、流畅且贴近青年读者。</p></li>
+          <li class="step" style="--c:var(--blue)"><span class="step-no">STEP 06</span><h3>设计排版</h3><p>完成视觉设计、配图编排与移动端预览适配，兼顾美观度与阅读体验。</p></li>
+          <li class="step" style="--c:var(--violet)"><span class="step-no">STEP 07</span><h3>三审三校</h3><p>严格执行中心初审、复审与指导教师终审制度，确保政治导向正确、事实表述无误。</p></li>
+          <li class="step" style="--c:var(--pink)"><span class="step-no">STEP 08</span><h3>发布复盘</h3><p>按计划推送上线，持续跟踪阅读与互动反馈，定期复盘总结并沉淀经验。</p></li>
+        </ol>
+      </div>
     </div>
   </div>
 </section>
@@ -292,17 +309,24 @@
 <footer>
   <div class="wrap">
     <div class="foot">
-      <div class="foot-brand"><span class="mark">青</span>河大青年</div>
-      <nav class="foot-nav">
+      <div class="foot-brand">
+        <span class="mark">青</span>
+        <div>
+          <div>河大青年</div>
+          <div style="font-family:var(--sans);font-size:11.5px;font-weight:400;color:rgba(255,255,255,.5);margin-top:2px">共青团河南大学委员会指导</div>
+        </div>
+      </div>
+      <nav class="foot-nav" aria-label="页脚导航">
         <a href="#about">关于中心</a>
         <a href="#depts">五个中心</a>
         <a href="#flow">生产流程</a>
         <a href="#join">加入我们</a>
+        <a href="/app/">工作平台</a>
       </nav>
     </div>
     <div class="foot-bottom">
       <span>© <span id="year">2026</span> 河南大学青年融媒体中心</span>
-      <span>HENAN UNIVERSITY · KAIFENG</span>
+      <span>HENAN UNIVERSITY · KAIFENG &amp; ZHENGZHOU</span>
     </div>
   </div>
 </footer>

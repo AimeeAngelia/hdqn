@@ -1,6 +1,6 @@
-export type SystemCode = 'admin' | 'ledger' | 'equipment'
-export type BusinessSystemCode = 'ledger' | 'equipment'
-export type SystemRole = 'admin' | 'manager' | 'member'
+export type SystemCode = 'admin' | 'ledger' | 'equipment' | 'weekly'
+export type BusinessSystemCode = 'ledger' | 'equipment' | 'weekly'
+export type SystemRole = 'admin' | 'manager' | 'member' | 'editor' | 'dept_reporter' | 'college_reporter'
 export type Role = 'super_admin' | SystemRole
 
 export interface ApiResponse<T> {
@@ -27,6 +27,9 @@ export interface User {
   sharedAcrossSystems?: boolean
   departmentId: number | null
   departmentName?: string | null
+  defaultUnitType?: 'school' | 'college' | null
+  defaultUnitId?: number | null
+  defaultUnitName?: string | null
   phone: string | null
   active: boolean
   createdAt: string
@@ -41,11 +44,19 @@ export interface UserInput {
   systemRoles?: Partial<Record<BusinessSystemCode, SystemRole>>
   role?: SystemRole
   departmentId?: number | null
+  defaultUnitType?: 'school' | 'college' | null
+  defaultUnitId?: number | null
   phone?: string | null
   active?: boolean
 }
 
-export type DictType = 'departments' | 'planCategories' | 'categories' | 'locations'
+export type DictType =
+  | 'departments'
+  | 'planCategories'
+  | 'categories'
+  | 'locations'
+  | 'committeeUnits'
+  | 'colleges'
 
 export interface DictItem {
   id: number
@@ -72,7 +83,7 @@ export interface SystemSummary {
 export interface AuditLog {
   id: number
   systemCode: SystemCode | string
-  module: 'auth' | 'ledger' | 'equipment' | 'system' | string
+  module: 'auth' | 'ledger' | 'equipment' | 'weekly' | 'system' | string
   userId: number | null
   username: string
   displayName: string | null

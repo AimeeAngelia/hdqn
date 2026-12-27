@@ -1,7 +1,7 @@
 -- ============================================================================
 -- 河南大学青年融媒体中心综合管理平台（HDQN Platform）
 -- Flyway V1 纯净多系统 RBAC 范式化表结构（兼容 MySQL 8.0 InnoDB utf8mb4 与 H2 MySQL 模式）
--- 共 14 张表：systems + 4 字典 + users + user_system_roles + audit_logs + 3 台账 + 3 设备
+-- 共 19 张表：systems + 6 字典 + users + user_system_roles + audit_logs + 3 台账 + 3 设备 + 3 周历
 -- 注：MySQL 生产库在 deploy/mysql/init.sql 中统一指定 utf8mb4 / utf8mb4_0900_ai_ci
 -- ============================================================================
 
@@ -44,6 +44,20 @@ CREATE TABLE IF NOT EXISTS equipment_locations (
   CONSTRAINT uk_equipment_locations_name UNIQUE (name)
 );
 
+CREATE TABLE IF NOT EXISTS weekly_committee_units (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(64) NOT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  CONSTRAINT uk_weekly_committee_units_name UNIQUE (name)
+);
+
+CREATE TABLE IF NOT EXISTS weekly_colleges (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(64) NOT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  CONSTRAINT uk_weekly_colleges_name UNIQUE (name)
+);
+
 -- 3. 全局统一用户表（总管标识 + 资料；分系统角色存于 user_system_roles）
 CREATE TABLE IF NOT EXISTS users (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -52,6 +66,8 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash VARCHAR(255) NOT NULL,
   is_super_admin TINYINT(1) NOT NULL DEFAULT 0,
   department_id BIGINT NULL,
+  default_unit_type VARCHAR(16) NULL,
+  default_unit_id BIGINT NULL,
   phone VARCHAR(32) NULL,
   active TINYINT(1) NOT NULL DEFAULT 1,
   created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
@@ -235,3 +251,89 @@ CREATE TABLE IF NOT EXISTS equipment_repairs (
 CREATE INDEX idx_equipment_repairs_device ON equipment_repairs (device_id);
 CREATE INDEX idx_equipment_repairs_reporter ON equipment_repairs (reporter_id);
 CREATE INDEX idx_equipment_repairs_status ON equipment_repairs (status);
+
+-- 8. 团团周历域：期次 + 图片附件 + 校院两级活动填报与审核表
+CREATE TABLE IF NOT EXISTS weekly_issues (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  week_label VARCHAR(64) NOT NULL,
+  date_range VARCHAR(64) NOT NULL,
+  title_preview VARCHAR(200) NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'collecting',
+  submit_deadline DATETIME(3) NULL,
+  intro_text VARCHAR(500) NULL,
+  outro_red VARCHAR(300) NULL,
+  outro_dark VARCHAR(300) NULL,
+  end_word VARCHAR(32) NOT NULL DEFAULT 'END',
+  creator_id BIGINT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  CONSTRAINT fk_weekly_issues_creator FOREIGN KEY (creator_id) REFERENCES users (id)
+);
+
+CREATE INDEX idx_weekly_issues_status ON weekly_issues (status);
+CREATE INDEX idx_weekly_issues_created ON weekly_issues (created_at);
+
+CREATE TABLE IF NOT EXISTS weekly_files (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  original_name VARCHAR(255) NOT NULL,
+  content_type VARCHAR(100) NOT NULL,
+  file_size BIGINT NOT NULL,
+  storage_path VARCHAR(500) NOT NULL,
+  uploader_id BIGINT NOT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  CONSTRAINT fk_weekly_files_uploader FOREIGN KEY (uploader_id) REFERENCES users (id)
+);
+
+CREATE INDEX idx_weekly_files_uploader ON weekly_files (uploader_id);
+
+CREATE TABLE IF NOT EXISTS weekly_activities (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  issue_id BIGINT NOT NULL,
+  level VARCHAR(16) NOT NULL,
+  unit_id BIGINT NULL,
+  unit_name VARCHAR(64) NOT NULL,
+  joint_units VARCHAR(200) NULL,
+  title VARCHAR(200) NOT NULL,
+  theme VARCHAR(300) NOT NULL,
+  activity_date DATE NOT NULL,
+  end_date DATE NULL,
+  start_time VARCHAR(16) NOT NULL,
+  end_time VARCHAR(16) NULL,
+  time_note VARCHAR(200) NULL,
+  campuses VARCHAR(200) NOT NULL,
+  location_detail VARCHAR(300) NOT NULL,
+  host_unit VARCHAR(200) NOT NULL,
+  organizer_unit VARCHAR(200) NOT NULL,
+  co_organizer_unit VARCHAR(200) NULL,
+  highlights VARCHAR(500) NOT NULL,
+  has_speaker TINYINT(1) NOT NULL DEFAULT 0,
+  speakers_json MEDIUMTEXT NULL,
+  audience_tags VARCHAR(200) NOT NULL,
+  audience_detail VARCHAR(200) NULL,
+  signup_mode VARCHAR(16) NOT NULL DEFAULT 'none',
+  signup_channel VARCHAR(200) NULL,
+  signup_deadline VARCHAR(64) NULL,
+  signup_qr_file_id BIGINT NULL,
+  posters_json MEDIUMTEXT NULL,
+  contact_name VARCHAR(64) NOT NULL,
+  contact_phone VARCHAR(64) NOT NULL,
+  extra_note VARCHAR(500) NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'pending',
+  review_comment VARCHAR(300) NULL,
+  reviewer_id BIGINT NULL,
+  reviewed_at DATETIME(3) NULL,
+  sort_order INT NOT NULL DEFAULT 0,
+  owner_id BIGINT NOT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  CONSTRAINT fk_weekly_act_issue FOREIGN KEY (issue_id) REFERENCES weekly_issues (id) ON DELETE CASCADE,
+  CONSTRAINT fk_weekly_act_qr FOREIGN KEY (signup_qr_file_id) REFERENCES weekly_files (id) ON DELETE SET NULL,
+  CONSTRAINT fk_weekly_act_reviewer FOREIGN KEY (reviewer_id) REFERENCES users (id),
+  CONSTRAINT fk_weekly_act_owner FOREIGN KEY (owner_id) REFERENCES users (id)
+);
+
+CREATE INDEX idx_weekly_act_issue ON weekly_activities (issue_id);
+CREATE INDEX idx_weekly_act_level ON weekly_activities (level);
+CREATE INDEX idx_weekly_act_status ON weekly_activities (status);
+CREATE INDEX idx_weekly_act_owner ON weekly_activities (owner_id);
+CREATE INDEX idx_weekly_act_date ON weekly_activities (activity_date);

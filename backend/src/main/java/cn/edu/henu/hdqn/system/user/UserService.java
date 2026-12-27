@@ -27,11 +27,13 @@ public class UserService {
       Map<String, String> systemRoles,
       String role,
       Long departmentId,
+      String defaultUnitType,
+      Long defaultUnitId,
       String phone,
       Boolean active) {
   }
 
-  public record BindInput(String username, String role) {
+  public record BindInput(String username, String role, String defaultUnitType, Long defaultUnitId) {
   }
 
   private final UserRepository users;
@@ -86,8 +88,10 @@ public class UserService {
       roles = Map.of(scope, role);
     }
 
+    String unitType = normalizeUnitType(input.defaultUnitType(), input.defaultUnitId());
+    Long unitId = unitType == null ? null : input.defaultUnitId();
     long id = users.insert(username, displayName, passwords.encode(password), superAdmin,
-        input.departmentId(), phone, active, roles, clock.now());
+        input.departmentId(), unitType, unitId, phone, active, roles, clock.now());
     UserView created = users.findViewById(id, scope);
     audit.log(scope, "system", operator, "user.create", "user", id,
         "新增用户「" + username + "」（" + displayName + "，" + describeGrant(superAdmin, roles) + "）",
@@ -114,6 +118,12 @@ public class UserService {
     }
 
     users.upsertSystemRole(target.id(), scope, role, clock.now());
+    if (SystemRegistry.WEEKLY.equals(scope) && input != null && input.defaultUnitId() != null) {
+      String unitType = normalizeUnitType(input.defaultUnitType(), input.defaultUnitId());
+      if (unitType != null) {
+        users.updateDefaultUnit(target.id(), unitType, input.defaultUnitId(), clock.now());
+      }
+    }
     audit.log(scope, "system", operator, "user.bind", "user", target.id(),
         "将已有人员「" + username + "」加入" + SystemRegistry.systemLabel(scope)
             + "（角色：" + SystemRegistry.roleLabel(scope, role) + "）",
@@ -184,7 +194,13 @@ public class UserService {
         throw ApiException.conflict("平台需至少保留一个启用状态的总系统管理员");
       }
 
-      users.update(id, displayName, superAdmin, input.departmentId(), phone, active, clock.now());
+      String unitType = input.defaultUnitType() == null && input.defaultUnitId() == null
+          ? existing.defaultUnitType()
+          : normalizeUnitType(input.defaultUnitType(), input.defaultUnitId());
+      Long unitId = input.defaultUnitType() == null && input.defaultUnitId() == null
+          ? existing.defaultUnitId()
+          : (unitType == null ? null : input.defaultUnitId());
+      users.update(id, displayName, superAdmin, input.departmentId(), unitType, unitId, phone, active, clock.now());
       if (input.systemRoles() != null) {
         users.replaceSystemRoles(id, roles, clock.now());
       }
@@ -242,6 +258,11 @@ public class UserService {
             SystemRegistry.roleLabel(scope, existingRole),
             SystemRegistry.roleLabel(scope, newRole));
       }
+      if (SystemRegistry.WEEKLY.equals(scope)
+          && (input.defaultUnitType() != null || input.defaultUnitId() != null)) {
+        String unitType = normalizeUnitType(input.defaultUnitType(), input.defaultUnitId());
+        users.updateDefaultUnit(id, unitType, unitType == null ? null : input.defaultUnitId(), clock.now());
+      }
       audit.log(scope, "system", operator, "user.update_role", "user", id,
           "调整跨系统用户「" + existing.username() + "」在" + SystemRegistry.systemLabel(scope) + "的角色"
               + (changes.isEmpty() ? "" : "：" + AuditService.join(changes)),
@@ -256,7 +277,13 @@ public class UserService {
     boolean active = input.active() == null ? existing.active() : input.active();
     String phone = Texts.clean(input.phone(), 32);
 
-    users.updateProfile(id, displayName, input.departmentId(), phone, active, clock.now());
+    String unitType = (input.defaultUnitType() == null && input.defaultUnitId() == null)
+        ? existing.defaultUnitType()
+        : normalizeUnitType(input.defaultUnitType(), input.defaultUnitId());
+    Long unitId = (input.defaultUnitType() == null && input.defaultUnitId() == null)
+        ? existing.defaultUnitId()
+        : (unitType == null ? null : input.defaultUnitId());
+    users.updateProfile(id, displayName, input.departmentId(), unitType, unitId, phone, active, clock.now());
     if (!existingRole.equals(newRole)) {
       users.upsertSystemRole(id, scope, newRole, clock.now());
     }
@@ -410,5 +437,16 @@ public class UserService {
       parts.add(SystemRegistry.roleLabel(entry.getKey(), entry.getValue()));
     }
     return String.join(" / ", parts);
+  }
+
+  private String normalizeUnitType(String rawType, Long unitId) {
+    if (unitId == null || rawType == null || rawType.isBlank()) {
+      return null;
+    }
+    String type = rawType.trim().toLowerCase();
+    if (!"school".equals(type) && !"college".equals(type)) {
+      throw ApiException.badRequest("默认填报单位类型仅支持 school 或 college");
+    }
+    return type;
   }
 }

@@ -33,14 +33,22 @@ import type { BusinessSystemCode, DictItem, SystemCode, SystemRole, User } from 
 function roleOptionsFor(scope: SystemCode) {
   if (scope === 'ledger') {
     return [
-      { value: 'member', label: '台账成员（可查看全部，仅可改删本人记录）' },
-      { value: 'admin', label: '台账管理员（本系统全权管理 + 人员/字典/日志）' },
+      { value: 'member', label: '台账成员（查看全部，可改删本人记录）' },
+      { value: 'admin', label: '台账管理员（本系统管理、人员、字典与日志）' },
+    ]
+  }
+  if (scope === 'weekly') {
+    return [
+      { value: 'dept_reporter', label: '校级部门填报员（仅填报校级活动）' },
+      { value: 'college_reporter', label: '院级学院填报员（仅填报院级活动）' },
+      { value: 'editor', label: '审核排版员（审核活动、期次与排版导出）' },
+      { value: 'admin', label: '周历管理员（本系统管理、人员、字典与日志）' },
     ]
   }
   return [
-    { value: 'member', label: '设备成员（查看器材 + 自助借还与报修）' },
-    { value: 'manager', label: '设备库管（设备维护 + 审批借还 + 处理报修 + 日志）' },
-    { value: 'admin', label: '设备管理员（本系统全权管理 + 人员/字典/删除报修）' },
+    { value: 'member', label: '设备成员（查看器材、借还与报修）' },
+    { value: 'manager', label: '设备库管（设备维护、借还审批与维修处理）' },
+    { value: 'admin', label: '设备管理员（本系统管理、人员、字典与日志）' },
   ]
 }
 
@@ -50,6 +58,8 @@ export default function UsersPage({ scope }: { scope: SystemCode }) {
 
   const [items, setItems] = useState<User[]>([])
   const [departments, setDepartments] = useState<DictItem[]>([])
+  const [committeeUnits, setCommitteeUnits] = useState<DictItem[]>([])
+  const [colleges, setColleges] = useState<DictItem[]>([])
   const [loading, setLoading] = useState(false)
   const [keyword, setKeyword] = useState('')
   const [roleFilter, setRoleFilter] = useState<string>('all')
@@ -60,9 +70,12 @@ export default function UsersPage({ scope }: { scope: SystemCode }) {
   const [editing, setEditing] = useState<User | null>(null)
   const [superFlag, setSuperFlag] = useState(false)
   const [form] = Form.useForm()
+  const watchedRole = Form.useWatch('role', form)
+  const watchedWeeklyRole = Form.useWatch('weeklyRole', form)
 
   const [bindOpen, setBindOpen] = useState(false)
   const [bindForm] = Form.useForm()
+  const watchedBindRole = Form.useWatch('role', bindForm)
 
   const [resetTarget, setResetTarget] = useState<User | null>(null)
   const [newPassword, setNewPassword] = useState('')
@@ -72,7 +85,17 @@ export default function UsersPage({ scope }: { scope: SystemCode }) {
       .listDicts('departments')
       .then(setDepartments)
       .catch(() => {})
-  }, [])
+    if (scope === 'admin' || scope === 'weekly') {
+      systemApi
+        .listDicts('committeeUnits')
+        .then(setCommitteeUnits)
+        .catch(() => {})
+      systemApi
+        .listDicts('colleges')
+        .then(setColleges)
+        .catch(() => {})
+    }
+  }, [scope])
 
   const load = useCallback(() => {
     setLoading(true)
@@ -101,9 +124,9 @@ export default function UsersPage({ scope }: { scope: SystemCode }) {
     setSuperFlag(false)
     form.resetFields()
     if (isGlobal) {
-      form.setFieldsValue({ superAdmin: false, active: true })
+      form.setFieldsValue({ superAdmin: false, active: true, ledgerRole: 'none', equipmentRole: 'none', weeklyRole: 'none' })
     } else {
-      form.setFieldsValue({ role: 'member', active: true })
+      form.setFieldsValue({ role: scope === 'weekly' ? 'dept_reporter' : 'member', active: true })
     }
     setModalOpen(true)
   }
@@ -118,6 +141,8 @@ export default function UsersPage({ scope }: { scope: SystemCode }) {
         superAdmin: u.superAdmin,
         ledgerRole: u.systemRoles?.ledger ?? 'none',
         equipmentRole: u.systemRoles?.equipment ?? 'none',
+        weeklyRole: u.systemRoles?.weekly ?? 'none',
+        defaultUnitId: u.defaultUnitId ?? undefined,
         departmentId: u.departmentId ?? undefined,
         phone: u.phone ?? undefined,
         active: u.active,
@@ -126,13 +151,25 @@ export default function UsersPage({ scope }: { scope: SystemCode }) {
       form.setFieldsValue({
         username: u.username,
         displayName: u.displayName,
-        role: (u.currentScopeRole as SystemRole) || 'member',
+        role: (u.currentScopeRole as SystemRole) || (scope === 'weekly' ? 'dept_reporter' : 'member'),
+        defaultUnitId: u.defaultUnitId ?? undefined,
         departmentId: u.departmentId ?? undefined,
         phone: u.phone ?? undefined,
         active: u.active,
       })
     }
     setModalOpen(true)
+  }
+
+  const resolveUnitPayload = (weeklyRole: string | undefined, unitId: number | undefined) => {
+    if (!unitId) return { defaultUnitType: null as 'school' | 'college' | null, defaultUnitId: null }
+    if (weeklyRole === 'dept_reporter') {
+      return { defaultUnitType: 'school' as const, defaultUnitId: unitId }
+    }
+    if (weeklyRole === 'college_reporter') {
+      return { defaultUnitType: 'college' as const, defaultUnitId: unitId }
+    }
+    return { defaultUnitType: null as 'school' | 'college' | null, defaultUnitId: null }
   }
 
   const submit = async () => {
@@ -143,16 +180,20 @@ export default function UsersPage({ scope }: { scope: SystemCode }) {
         if (!raw.superAdmin) {
           if (raw.ledgerRole && raw.ledgerRole !== 'none') systemRoles.ledger = raw.ledgerRole
           if (raw.equipmentRole && raw.equipmentRole !== 'none') systemRoles.equipment = raw.equipmentRole
+          if (raw.weeklyRole && raw.weeklyRole !== 'none') systemRoles.weekly = raw.weeklyRole
           if (Object.keys(systemRoles).length === 0) {
             message.warning('非总系统管理员需至少分配一个子系统角色')
             return
           }
         }
+        const unitInfo = resolveUnitPayload(systemRoles.weekly, raw.defaultUnitId)
         const payload = {
           displayName: raw.displayName,
           superAdmin: Boolean(raw.superAdmin),
           systemRoles,
           departmentId: raw.departmentId ?? null,
+          defaultUnitType: unitInfo.defaultUnitType,
+          defaultUnitId: unitInfo.defaultUnitId,
           phone: raw.phone || null,
           active: raw.active,
         }
@@ -164,11 +205,13 @@ export default function UsersPage({ scope }: { scope: SystemCode }) {
           message.success('账号已创建')
         }
       } else {
+        const unitInfo = scope === 'weekly' ? resolveUnitPayload(raw.role, raw.defaultUnitId) : undefined
         if (editing) {
           await systemApi.updateUser(scope, editing.id, {
             displayName: raw.displayName,
             role: raw.role as SystemRole,
             departmentId: raw.departmentId ?? null,
+            ...(unitInfo ? unitInfo : {}),
             phone: raw.phone || null,
             active: raw.active,
           })
@@ -180,6 +223,7 @@ export default function UsersPage({ scope }: { scope: SystemCode }) {
             password: raw.password,
             role: raw.role as SystemRole,
             departmentId: raw.departmentId ?? null,
+            ...(unitInfo ? unitInfo : {}),
             phone: raw.phone || null,
             active: raw.active,
           })
@@ -197,7 +241,8 @@ export default function UsersPage({ scope }: { scope: SystemCode }) {
     if (isGlobal) return
     const raw = await bindForm.validateFields()
     try {
-      await systemApi.bindUser(scope, raw.username.trim(), raw.role as SystemRole)
+      const unitInfo = scope === 'weekly' ? resolveUnitPayload(raw.role, raw.defaultUnitId) : undefined
+      await systemApi.bindUser(scope, raw.username.trim(), raw.role as SystemRole, unitInfo)
       message.success('已将该人员添加到当前子系统')
       setBindOpen(false)
       bindForm.resetFields()
@@ -285,6 +330,16 @@ export default function UsersPage({ scope }: { scope: SystemCode }) {
       },
     },
     { title: '部门', dataIndex: 'departmentName', width: 120, render: (v) => v || '-' },
+    ...(scope === 'admin' || scope === 'weekly'
+      ? [
+          {
+            title: '默认报送单位',
+            dataIndex: 'defaultUnitName',
+            width: 155,
+            render: (v: string | null | undefined) => v || '-',
+          },
+        ]
+      : []),
     { title: '手机号', dataIndex: 'phone', width: 130, render: (v) => v || '-' },
     {
       title: '状态',
@@ -350,12 +405,31 @@ export default function UsersPage({ scope }: { scope: SystemCode }) {
         { value: 'super_admin', label: '总系统管理员' },
         { value: 'admin', label: '子系统管理员' },
         { value: 'manager', label: '设备库管' },
+        { value: 'editor', label: '审核排版员' },
+        { value: 'dept_reporter', label: '校级部门填报员' },
+        { value: 'college_reporter', label: '院级学院填报员' },
         { value: 'member', label: '普通成员' },
       ]
     : [
         { value: 'all', label: '全部角色' },
         ...roleOptionsFor(scope).map((o) => ({ value: o.value, label: systemRoleLabel(scope, o.value) })),
       ]
+
+  const activeWeeklyRole = isGlobal ? watchedWeeklyRole : scope === 'weekly' ? watchedRole : undefined
+  const unitOptions =
+    activeWeeklyRole === 'dept_reporter'
+      ? committeeUnits
+      : activeWeeklyRole === 'college_reporter'
+        ? colleges
+        : []
+  const bindUnitOptions =
+    scope === 'weekly'
+      ? watchedBindRole === 'dept_reporter'
+        ? committeeUnits
+        : watchedBindRole === 'college_reporter'
+          ? colleges
+          : []
+      : []
 
   return (
     <div className="page-wrap">
@@ -364,8 +438,8 @@ export default function UsersPage({ scope }: { scope: SystemCode }) {
           <h1 className="page-title">{isGlobal ? '全部人员与账号' : `${SYSTEM_LABEL[scope]}人员管理`}</h1>
           <p className="page-sub">
             {isGlobal
-              ? '统筹管理全平台账号、总系统管理员标识及各子系统角色分配'
-              : `管理${SYSTEM_LABEL[scope]}专属人员与角色；跨系统共享账号仅可调整本系统角色或移出本系统`}
+              ? '管理中心全部办公账号与各业务模块授权'
+              : `维护${SYSTEM_LABEL[scope]}成员信息与角色权限`}
           </p>
         </div>
         <Space>
@@ -374,7 +448,7 @@ export default function UsersPage({ scope }: { scope: SystemCode }) {
               icon={<UserAddOutlined />}
               onClick={() => {
                 bindForm.resetFields()
-                bindForm.setFieldsValue({ role: 'member' })
+                bindForm.setFieldsValue({ role: scope === 'weekly' ? 'dept_reporter' : 'member' })
                 setBindOpen(true)
               }}
             >
@@ -501,12 +575,41 @@ export default function UsersPage({ scope }: { scope: SystemCode }) {
                       ]}
                     />
                   </Form.Item>
+                  <Form.Item name="weeklyRole" label="团团周历权限" initialValue="none">
+                    <Select
+                      onChange={() => form.setFieldValue('defaultUnitId', undefined)}
+                      options={[
+                        { value: 'none', label: '不授权访问' },
+                        ...roleOptionsFor('weekly'),
+                      ]}
+                    />
+                  </Form.Item>
                 </>
               )}
             </>
           ) : (
             <Form.Item name="role" label={`${SYSTEM_LABEL[scope]}角色`} rules={[{ required: true }]}>
-              <Select options={roleOptionsFor(scope)} />
+              <Select
+                onChange={() => {
+                  if (scope === 'weekly') form.setFieldValue('defaultUnitId', undefined)
+                }}
+                options={roleOptionsFor(scope)}
+              />
+            </Form.Item>
+          )}
+
+          {unitOptions.length > 0 && (
+            <Form.Item
+              name="defaultUnitId"
+              label={activeWeeklyRole === 'dept_reporter' ? '默认报送部门（团团周历）' : '默认报送学院（团团周历）'}
+            >
+              <Select
+                allowClear
+                showSearch
+                optionFilterProp="label"
+                placeholder="绑定后填报活动自动预选"
+                options={unitOptions.map((u) => ({ value: u.id, label: u.name }))}
+              />
             </Form.Item>
           )}
 
@@ -550,6 +653,20 @@ export default function UsersPage({ scope }: { scope: SystemCode }) {
           <Form.Item name="role" label="分配角色" rules={[{ required: true }]}>
             <Select options={roleOptionsFor(scope)} />
           </Form.Item>
+          {bindUnitOptions.length > 0 && (
+            <Form.Item
+              name="defaultUnitId"
+              label={watchedBindRole === 'dept_reporter' ? '默认报送部门（可选）' : '默认报送学院（可选）'}
+            >
+              <Select
+                allowClear
+                showSearch
+                optionFilterProp="label"
+                placeholder="绑定后填报活动自动预选"
+                options={bindUnitOptions.map((u) => ({ value: u.id, label: u.name }))}
+              />
+            </Form.Item>
+          )}
         </Form>
       </Modal>
 

@@ -14,6 +14,7 @@ public class AppProperties {
   private int loginMaxFailures = 10;
   private String corsAllowOrigin = "";
   private boolean seedDefaultDicts = true;
+  private String uploadDir = "./uploads";
 
   public String getPassword() {
     return password;
@@ -85,5 +86,13 @@ public class AppProperties {
 
   public void setSeedDefaultDicts(boolean seedDefaultDicts) {
     this.seedDefaultDicts = seedDefaultDicts;
+  }
+
+  public String getUploadDir() {
+    return uploadDir;
+  }
+
+  public void setUploadDir(String uploadDir) {
+    this.uploadDir = uploadDir;
   }
 }

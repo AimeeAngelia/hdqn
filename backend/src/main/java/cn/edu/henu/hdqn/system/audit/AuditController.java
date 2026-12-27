@@ -55,6 +55,11 @@ public class AuditController {
         throw ApiException.forbidden("仅设备管理员或设备库管可查看设备审计日志");
       }
       effectiveSystem = SystemRegistry.EQUIPMENT;
+    } else if (SystemRegistry.WEEKLY.equals(normalizedScope)) {
+      if (!user.canReviewWeekly()) {
+        throw ApiException.forbidden("仅周历管理员或审核排版员可查看周历审计日志");
+      }
+      effectiveSystem = SystemRegistry.WEEKLY;
     } else {
       throw ApiException.forbidden("无权查看该系统审计日志");
     }
