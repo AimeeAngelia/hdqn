@@ -1,6 +1,8 @@
 package cn.edu.henu.hdqn.security;
 
 import cn.edu.henu.hdqn.config.AppProperties;
+import cn.edu.henu.hdqn.system.settings.PlatformSettingsRepository;
+import cn.edu.henu.hdqn.system.settings.PlatformSettingsService;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import java.nio.charset.StandardCharsets;
@@ -24,17 +26,30 @@ public class SessionService {
   public static final String COOKIE_NAME = "hdqn_session";
 
   private final AppProperties properties;
+  private final PlatformSettingsRepository settingsRepo;
   private final byte[] key;
-  private final long ttlMillis;
 
-  public SessionService(AppProperties properties) {
+  public SessionService(AppProperties properties, PlatformSettingsRepository settingsRepo) {
     this.properties = properties;
+    this.settingsRepo = settingsRepo;
     this.key = sha256Hex("hdqn::" + properties.getSecret()).getBytes(StandardCharsets.UTF_8);
-    this.ttlMillis = Duration.ofDays(Math.max(1, properties.getSessionDays())).toMillis();
+  }
+
+  private long ttlMillis() {
+    int days = Math.max(1, properties.getSessionDays());
+    try {
+      String raw = settingsRepo.find(PlatformSettingsService.KEY_SESSION_DAYS).orElse(null);
+      if (raw != null && !raw.isBlank()) {
+        days = Math.max(1, Math.min(90, Integer.parseInt(raw.trim())));
+      }
+    } catch (Exception ignored) {
+      // Fall back to AppProperties if settings table isn't ready yet
+    }
+    return Duration.ofDays(days).toMillis();
   }
 
   public String createToken(long userId) {
-    long expires = System.currentTimeMillis() + ttlMillis;
+    long expires = System.currentTimeMillis() + ttlMillis();
     String payload = userId + "." + expires;
     return payload + "." + sign(payload);
   }
@@ -82,7 +97,7 @@ public class SessionService {
         .httpOnly(true)
         .path("/")
         .sameSite("Lax")
-        .maxAge(Duration.ofMillis(ttlMillis))
+        .maxAge(Duration.ofMillis(ttlMillis()))
         .secure(isSecure(request))
         .build();
   }
@@ -99,6 +114,14 @@ public class SessionService {
 
   private boolean isSecure(HttpServletRequest request) {
     String mode = properties.getCookieSecure() == null ? "auto" : properties.getCookieSecure().trim().toLowerCase();
+    try {
+      String dynamic = settingsRepo.find(PlatformSettingsService.KEY_COOKIE_SECURE).orElse(null);
+      if (dynamic != null && !dynamic.isBlank()) {
+        mode = dynamic.trim().toLowerCase();
+      }
+    } catch (Exception ignored) {
+      // Fall back to AppProperties
+    }
     return switch (mode) {
       case "always" -> true;
       case "never" -> false;

@@ -18,6 +18,8 @@ server:
 spring:
   application:
     name: hdqn-platform
+  config:
+    import: optional:file:${APP_DATA_DIR:./data}/db-override.properties
   servlet:
     multipart:
       max-file-size: 10MB
@@ -75,6 +77,10 @@ app:
   seed-default-dicts: ${APP_SEED_DICTS:true}
   # 业务附件存储根目录（海报、报名二维码等）
   upload-dir: ${UPLOAD_DIR:./uploads}
+  # 运行数据目录（db-override.properties、在线备份 ZIP 等）
+  data-dir: ${APP_DATA_DIR:./data}
+  # 首次空库启动时是否自动创建默认 admin（生产安装器设为 false，改为首次访问网页向导设置）
+  auto-create-admin: ${APP_AUTO_CREATE_ADMIN:true}
 
 logging:
   level:

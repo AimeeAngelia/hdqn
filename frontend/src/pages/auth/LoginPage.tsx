@@ -5,10 +5,27 @@ import { authApi } from '../../api/auth'
 import { useTheme } from '../../context/ThemeContext'
 import type { User } from '../../types/common'
 
-export default function LoginPage({ onSuccess }: { onSuccess: (user: User) => void }) {
+export interface LoginBranding {
+  siteName?: string
+  siteShortName?: string
+  siteSubtitle?: string
+  siteFooter?: string
+}
+
+export default function LoginPage({
+  onSuccess,
+  branding,
+}: {
+  onSuccess: (user: User) => void
+  branding?: LoginBranding
+}) {
   const { mode, resolved, cycleMode } = useTheme()
   const [loading, setLoading] = useState(false)
   const themeLabel = mode === 'system' ? '跟随系统' : mode === 'dark' ? '深色模式' : '浅色模式'
+  const shortName = branding?.siteShortName || '河大青年'
+  const fullName = branding?.siteName || '河南大学青年融媒体中心'
+  const subtitle = branding?.siteSubtitle || 'YOUTH MEDIA CENTER'
+  const footer = branding?.siteFooter || `© ${new Date().getFullYear()} 河南大学青年融媒体中心 · 内部办公系统`
 
   const handleFinish = async (values: { username: string; password: string }) => {
     setLoading(true)
@@ -27,10 +44,10 @@ export default function LoginPage({ onSuccess }: { onSuccess: (user: User) => vo
     <div className="login-page-light">
       <header className="login-topbar">
         <a href="/" className="login-brand-link">
-          <span className="login-brand-mark">青</span>
+          <span className="login-brand-mark">{shortName.slice(0, 1)}</span>
           <span className="login-brand-name">
-            河大青年
-            <small>YOUTH MEDIA CENTER</small>
+            {shortName}
+            <small>{subtitle}</small>
           </span>
         </a>
         <div className="login-topbar-actions">
@@ -55,10 +72,10 @@ export default function LoginPage({ onSuccess }: { onSuccess: (user: User) => vo
           <div className="login-paper-accent" aria-hidden="true" />
           <div className="login-paper-head">
             <div className="login-paper-emblem" aria-hidden="true">
-              青
+              {shortName.slice(0, 1)}
             </div>
-            <h1>河大青年 · 综合工作平台</h1>
-            <p className="login-paper-org">河南大学青年融媒体中心</p>
+            <h1>{shortName} · 综合工作平台</h1>
+            <p className="login-paper-org">{fullName}</p>
             <p className="login-paper-tip">请使用中心分配的账号登录</p>
           </div>
 
@@ -76,9 +93,7 @@ export default function LoginPage({ onSuccess }: { onSuccess: (user: User) => vo
         </section>
       </main>
 
-      <footer className="login-paper-foot">
-        © {new Date().getFullYear()} 河南大学青年融媒体中心 · 内部办公系统
-      </footer>
+      <footer className="login-paper-foot">{footer}</footer>
     </div>
   )
 }

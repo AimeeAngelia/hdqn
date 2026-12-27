@@ -77,8 +77,14 @@ function ThemedRoot() {
               Modal: { borderRadiusLG: 16, contentBg: '#111827', headerBg: '#111827' },
             }
           : {
-              Layout: { siderBg: '#0b1a33', triggerBg: '#0a1729', bodyBg: '#f5f7fb' },
+              Layout: { siderBg: '#ffffff', triggerBg: '#ffffff', bodyBg: '#f5f7fb' },
               Menu: {
+                itemBg: 'transparent',
+                itemColor: '#334155',
+                itemHoverBg: '#f1f5f9',
+                itemHoverColor: '#0f172a',
+                itemSelectedBg: '#eff6ff',
+                itemSelectedColor: '#1d4ed8',
                 darkItemBg: 'transparent',
                 darkSubMenuItemBg: 'transparent',
                 darkItemSelectedBg: 'rgba(59,130,246,0.22)',

@@ -11,6 +11,7 @@ import {
   FundOutlined,
   HistoryOutlined,
   ScheduleOutlined,
+  SettingOutlined,
   SwapOutlined,
   TeamOutlined,
   ToolOutlined,
@@ -20,6 +21,7 @@ import type { SystemCode, SystemRole } from '../types/common'
 import type { AuthContextValue } from '../context/AuthContext'
 
 const AdminOverviewPage = lazy(() => import('../pages/admin/AdminOverviewPage'))
+const AdminSettingsPage = lazy(() => import('../pages/admin/AdminSettingsPage'))
 const LedgerDashboardPage = lazy(() => import('../pages/ledger/LedgerDashboardPage'))
 const ArticlesPage = lazy(() => import('../pages/ledger/ArticlesPage'))
 const PlansPage = lazy(() => import('../pages/ledger/PlansPage'))
@@ -81,6 +83,14 @@ export const APP_ROUTES: AppRouteConfig[] = [
     label: '全站审计日志',
     icon: <HistoryOutlined />,
     render: () => <AuditLogsPage scope="admin" />,
+  },
+  {
+    path: '/admin/settings',
+    system: 'admin',
+    group: '平台治理',
+    label: '系统设置与运维',
+    icon: <SettingOutlined />,
+    render: () => <AdminSettingsPage />,
   },
 
   // ===== 工作台账 =====

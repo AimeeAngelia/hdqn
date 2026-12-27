@@ -15,6 +15,8 @@ public class AppProperties {
   private String corsAllowOrigin = "";
   private boolean seedDefaultDicts = true;
   private String uploadDir = "./uploads";
+  private String dataDir = "./data";
+  private boolean autoCreateAdmin = true;
 
   public String getPassword() {
     return password;
@@ -94,5 +96,21 @@ public class AppProperties {
 
   public void setUploadDir(String uploadDir) {
     this.uploadDir = uploadDir;
+  }
+
+  public String getDataDir() {
+    return dataDir;
+  }
+
+  public void setDataDir(String dataDir) {
+    this.dataDir = dataDir;
+  }
+
+  public boolean isAutoCreateAdmin() {
+    return autoCreateAdmin;
+  }
+
+  public void setAutoCreateAdmin(boolean autoCreateAdmin) {
+    this.autoCreateAdmin = autoCreateAdmin;
   }
 }

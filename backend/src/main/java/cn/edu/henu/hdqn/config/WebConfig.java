@@ -31,14 +31,18 @@ public class WebConfig implements WebMvcConfigurer {
         .excludePathPatterns(
             "/api/v1/health",
             "/api/v1/auth/login",
-            "/api/v1/auth/logout");
+            "/api/v1/auth/logout",
+            "/api/v1/setup/status",
+            "/api/v1/setup/complete");
 
     registry.addInterceptor(roleInterceptor)
         .addPathPatterns("/api/v1/**")
         .excludePathPatterns(
             "/api/v1/health",
             "/api/v1/auth/login",
-            "/api/v1/auth/logout");
+            "/api/v1/auth/logout",
+            "/api/v1/setup/status",
+            "/api/v1/setup/complete");
   }
 
   @Override

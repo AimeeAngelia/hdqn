@@ -30,12 +30,15 @@ backend/src/main/resources/static/index.html
 .env.*
 !.env.example
 deploy/.env
+deploy/install.conf
 deploy/systemd/*.env
 
 # Logs & local data
 logs/
 *.log
 backups/
+data/
+dist-release/
 *.sql.gz
 tmp/
 uploads/

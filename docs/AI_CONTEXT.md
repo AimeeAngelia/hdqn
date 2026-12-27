@@ -40,14 +40,16 @@ Dense machine-oriented reference for LLMs and coding agents. For human prose, se
 - `common/` — `ApiResponse`, `PageResponse`, `ApiException`, `GlobalExceptionHandler`, `ClockService`, `SqlErrors`, `Texts`.
 - `config/` — `AppProperties`, `WebConfig`, `SpaFallbackFilter` (`/assets/`, `/fonts/`, `/app/assets/` exempt from SPA fallback), `HealthController`, `InitialAdminRunner` (seeds `systems`, 4 dicts, initial `superAdmin` `admin`).
 - `security/` — `SystemRegistry`, `RequireSystem`, `AuthUser` (`superAdmin`, `systemRoles`, `accessibleSystems`), `AuthInterceptor`, `RoleInterceptor`, `AuthController`, `SessionService`, `PasswordService`, `LoginRateLimiter`, `ClientIp`.
-- `system/catalog/` — `SystemCatalogRepository`, `SystemCatalogController` (`GET /system/catalog`, `GET /system/overview`).
+- `system/catalog/` — `SystemCatalogRepository` (`listEnabled`, `listAll`, `setEnabled`, `updateMeta`), `SystemCatalogController` (`GET /system/catalog`, `GET /system/overview`).
+- `system/settings/` — `PlatformSettingsRepository`, `PlatformSettingsService`, `SetupController` (`GET /api/v1/setup/status`, `POST /api/v1/setup/complete`, excluded from auth interceptors).
+- `system/ops/` — `@RequireSystem("admin")`: `SystemOpsDtos` (pure `record`s), `DatabaseBackupService` (pure-Java ZIP export/restore for all 20 tables + optional uploads + SHA-256 + auto safety snapshot), `SystemOpsService` (DB test/switch + `db-override.properties` + Flyway migrate + graceful restart), `SystemOpsController` (`/api/v1/system/ops/**`).
 - `system/user/` — `UserView`, `UserRepository`, `UserService`, `UserController` (scoped CRUD, `POST/DELETE /bind`, `reset-password`).
 - `system/dict/` — `DictRepository` (ownerScope enforcement), `DictService`, `DictController`.
 - `system/audit/` — `AuditLogView` (`systemCode`), `AuditRepository`, `AuditService`, `AuditController`.
 - `ledger/` — `@RequireSystem("ledger")`: `article/`, `plan/`, `event/`, `meta/` (merges `planCategories` dict), `stats/`. Ownership checks use `user.isLedgerAdmin()`.
 - `equipment/` — `@RequireSystem("equipment")`: `device/` (write requires `admin`/`manager`), `borrow/` (approve/reject requires `admin`/`manager`; list/overdue/return/cancel scoped for `member`), `repair/` (resolve requires `admin`/`manager`; delete requires `admin`), `dashboard/`.
 - `weekly/` — `@RequireSystem("weekly")`: `file/` (image upload/download `<= 10MB` under `${UPLOAD_DIR}/weekly/yyyy-MM/`), `issue/` (CRUD & status workflow), `activity/` (structured Row 2 fields, voluntary submission, role-locked `school`/`college`, reporter isolation, review/reorder/batch import, `POST /export-query` multi-condition export query capped at 2000 rows), `dashboard/` (totals with `participatingSchoolUnits`/`participatingCollegeUnits`, only-participating `schoolUnitStats`/`collegeUnitStats`, trend, campus distribution).
-- Tests: `AuthAndRbacIntegrationTest`, `LedgerWorkflowIntegrationTest`, `EquipmentWorkflowIntegrationTest`, `WeeklyWorkflowIntegrationTest`.
+- Tests: `AuthAndRbacIntegrationTest`, `LedgerWorkflowIntegrationTest`, `EquipmentWorkflowIntegrationTest`, `WeeklyWorkflowIntegrationTest`, `SetupAndOpsIntegrationTest`.
 
 ### Frontend (`frontend/src/`)
 - `portal/{main.ts,portal.css}` — Standalone portal (no React/AntD).
@@ -56,16 +58,18 @@ Dense machine-oriented reference for LLMs and coding agents. For human prose, se
 - `context/AuthContext.tsx` — `isSuperAdmin`, `accessibleSystems`, `roleIn`, `hasSystemAccess`, `isSystemAdmin`, `isLedgerAdmin`, `isEquipmentAdmin`, `canManageEquipment`.
 - `router/{systems.ts,routes.tsx,RequireSystemAccess.tsx}` — System metadata, default route resolver, single-source-of-truth route table across `admin` / `ledger` / `equipment`.
 - `App.tsx` — Unified login gate, dynamic system switcher (only shown when `accessibleSystems.length > 1`), per-system role banner & menu, `ErrorBoundary` + `Suspense`.
-- `pages/admin/AdminOverviewPage.tsx` — Super-admin console overview.
+- `pages/admin/{AdminOverviewPage.tsx,AdminSettingsPage.tsx}` — Super-admin console overview, site settings, DB test/switch/migrate, backup/restore, and server migration guide.
+- `pages/setup/SetupWizardPage.tsx` — 3-step first-run web setup wizard gated by `GET /api/v1/setup/status`.
 - `pages/system/{UsersPage.tsx,DictsPage.tsx,AuditLogsPage.tsx}` — Reusable scoped management pages accepting `{ scope: SystemCode }`.
 - `context/ThemeContext.tsx` — Shared 3-mode theme (`light` / `dark` / `system`) synced via `localStorage['hdqn_theme']` across `/`, `/app/` login, workspace, AntD 5 `darkAlgorithm`, and ECharts.
 - `components/weekly/WeeklyExportModal.tsx` — Multi-condition Excel export modal (15+ filters, live count & top-5 preview, 4 sheet-split modes, optional summary sheet, 27 selectable columns).
 - `pages/ledger/*`, `pages/equipment/*`, `pages/weekly/*`, `pages/auth/LoginPage.tsx`.
 
-## 4. Database Schema (`V1__init_schema.sql`, 19 tables)
+## 4. Database Schema (`V1__init_schema.sql` + `V2__platform_settings.sql`, 20 tables)
 
 | Table | Key Constraints |
 | --- | --- |
+| `platform_settings` | PK `setting_key`, `setting_value`, `updated_at` (Flyway V2) |
 | `systems` | PK `code` (`ledger`, `equipment`, `weekly`) |
 | `departments` | PK `id`, UK `name` (global dict) |
 | `plan_categories` | PK `id`, UK `name` (`ledger` dict) |
@@ -92,5 +96,7 @@ Dense machine-oriented reference for LLMs and coding agents. For human prose, se
 cd frontend && npm run typecheck && npm run lint && npm run build
 cd backend && ./mvnw -B test            # Windows: .\mvnw.cmd -B test
 bash tools/build-all.sh                 # Windows: pwsh tools/build-all.ps1
-bash deploy/scripts/deploy-ubuntu.sh    # Interactive 4-prompt Ubuntu deploy wizard
+bash tools/build-offline-bundle.sh      # Windows: pwsh tools/build-offline-bundle.ps1
+bash install.sh                         # 3x-ui style online/offline installer (Docker or systemd)
+hdqn                                    # Installed global management CLI (/usr/local/bin/hdqn)
 ```

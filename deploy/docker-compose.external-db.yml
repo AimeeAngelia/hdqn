@@ -1,0 +1,14 @@
+# 外部 MySQL 模式覆盖文件（与 deploy/docker-compose.yml 叠加使用）
+services:
+  mysql:
+    profiles:
+      - bundled-db
+  backend:
+    depends_on: !reset []
+    environment:
+      DB_HOST: ${DB_HOST:-127.0.0.1}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_NAME: ${DB_NAME:-hdqn}
+      DB_USER: ${DB_USER:-hdqn}
+      DB_PASSWORD: ${DB_PASSWORD:-ChangeDbPass2026!}
+      DB_USE_SSL: ${DB_USE_SSL:-false}

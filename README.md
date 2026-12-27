@@ -20,19 +20,31 @@
 | **认证与权限** | HttpOnly HMAC-SHA256 Cookie（`hdqn_session`）+ 总系统管理员 (`is_super_admin`) + 子系统绑定角色 (`user_system_roles`) + IP 登录限流 + 分级审计日志 (`audit_logs.system_code`) |
 | **生产部署** | Ubuntu 22.04 **交互式极简部署向导**（Docker Compose，仅需确认 4 项，内部密钥自动随机生成），附带裸机 **systemd** 备选方案 |
 
-## 快速上线（Ubuntu 22.04 Docker Compose）
+## 快速上线（仿 3x-ui 双安装包 + 网页初始化向导）
 
-无需手动复制或修改 `.env`，直接运行向导即可：
+### 方式一：在线一键安装（拉取最新版）
 
 ```bash
-bash deploy/scripts/deploy-ubuntu.sh
+bash <(curl -fsSL https://gitee.com/yhaijr/hdqn/raw/main/install.sh)
 ```
+
+### 方式二：离线完整版安装
+
+先在构建机执行 `bash tools/build-offline-bundle.sh`（可加 `--with-docker-images` 打包全套断网镜像，Windows 用 `pwsh tools/build-offline-bundle.ps1`）生成 `dist-release/hdqn-offline-2.0.0-linux-amd64.tar.gz`，上传到目标服务器解压后执行：
+
+```bash
+tar -xzf hdqn-offline-2.0.0-linux-amd64.tar.gz
+cd hdqn-offline-2.0.0-linux-amd64
+bash install.sh
+```
+
+安装向导仅需选择 **运行方式（Docker / systemd）、端口、数据库模式与 JVM 内存档位**；管理员账号密码、站点名称、默认外观（全浅色 / 深色 / 跟随系统）与启用的子系统全部在**首次打开 `/app/` 的网页向导**中完成。安装完成后可在终端随时输入 **`hdqn`** 打开便利管理菜单（启停/重启/更新/备份恢复/迁移数据库/整机迁移）。
 
 详细说明见 [docs/DEPLOY_UBUNTU_2204.md](docs/DEPLOY_UBUNTU_2204.md)。
 
 ## 分级角色与权限速览
 
-- **总系统管理员（`admin`）**：默认进入「平台总控台」，可切换进入所有子系统，统筹管理全平台人员、全局与子系统字典、全站审计日志。
+- **总系统管理员（`admin`）**：默认进入「平台总控台」，可切换进入所有子系统，统筹管理全平台人员、全局与子系统字典、全站审计日志，以及 **系统设置与运维**（站点外观/安全策略、子系统启停、数据库测试与一键切换迁移、ZIP 全量备份恢复与服务器迁移）。
 - **工作台账（`ledger`）**：
   - `admin`（台账管理员）：全权管理台账数据 + 本系统人员（含添加/移出已有人员）+ 计划分类字典 + 台账审计日志；
   - `member`（台账成员）：可看概览与全部台账、新增/导入记录、仅可改删自己录入的记录，看不到设备与总控系统。

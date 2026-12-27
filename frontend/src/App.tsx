@@ -14,11 +14,14 @@ import {
   SwapOutlined,
 } from '@ant-design/icons'
 import { authApi } from './api/auth'
+import { opsApi } from './api/ops'
 import { AuthProvider, useAuth, type AuthContextValue } from './context/AuthContext'
 import { useTheme } from './context/ThemeContext'
 import { useIsMobile } from './hooks/useIsMobile'
 import type { Role, SystemCode, User } from './types/common'
+import type { SetupStatus } from './types/ops'
 import LoginPage from './pages/auth/LoginPage'
+import SetupWizardPage from './pages/setup/SetupWizardPage'
 import ChangePasswordModal from './components/common/ChangePasswordModal'
 import ErrorBoundary from './components/common/ErrorBoundary'
 import RequireSystemAccess from './router/RequireSystemAccess'
@@ -156,7 +159,7 @@ function Shell() {
         )}
 
         <Menu
-          theme="dark"
+          theme={resolved}
           mode="inline"
           selectedKeys={[selectedKey]}
           onClick={({ key }) => {
@@ -185,7 +188,7 @@ function Shell() {
                   </span>
                 </span>
               )}
-              {!isCollapsed && <DownOutlined style={{ fontSize: 10, color: 'rgba(255,255,255,.45)' }} />}
+              {!isCollapsed && <DownOutlined className="user-chip-chevron" />}
             </button>
           </Dropdown>
           <button
@@ -215,7 +218,7 @@ function Shell() {
           className="app-sider"
           width={240}
           collapsedWidth={72}
-          theme="dark"
+          theme={resolved}
           collapsible
           collapsed={collapsed}
           onCollapse={setCollapsed}
@@ -240,7 +243,7 @@ function Shell() {
               background:
                 resolved === 'dark'
                   ? 'linear-gradient(180deg, #070e1a 0%, #0a1426 58%, #060b16 100%)'
-                  : 'linear-gradient(180deg, #0b1a33 0%, #0e2140 58%, #0a1729 100%)',
+                  : '#ffffff',
             },
           }}
         >
@@ -314,16 +317,27 @@ function Shell() {
 }
 
 export default function App() {
+  const { setMode } = useTheme()
   const [user, setUser] = useState<User | null>(null)
+  const [setupStatus, setSetupStatus] = useState<SetupStatus | null>(null)
   const [checking, setChecking] = useState(true)
 
   const check = useCallback(() => {
-    authApi
-      .me()
-      .then((res) => setUser(res))
-      .catch(() => setUser(null))
+    Promise.all([
+      opsApi.setupStatus().catch(() => null),
+      authApi.me().catch(() => null),
+    ])
+      .then(([status, me]) => {
+        if (status) {
+          setSetupStatus(status)
+          if (!localStorage.getItem('hdqn_theme') && status.defaultTheme) {
+            setMode(status.defaultTheme)
+          }
+        }
+        setUser(me)
+      })
       .finally(() => setChecking(false))
-  }, [])
+  }, [setMode])
 
   useEffect(() => {
     check()
@@ -392,9 +406,32 @@ export default function App() {
     )
   }
 
+  if (setupStatus?.setupRequired) {
+    return (
+      <SetupWizardPage
+        initialStatus={setupStatus}
+        onCompleted={(admin, refreshed) => {
+          setSetupStatus(refreshed)
+          window.history.replaceState(null, '', '/app/admin/overview')
+          setUser(admin)
+        }}
+      />
+    )
+  }
+
   if (!user || !authValue) {
     return (
       <LoginPage
+        branding={
+          setupStatus
+            ? {
+                siteName: setupStatus.siteName,
+                siteShortName: setupStatus.siteShortName,
+                siteSubtitle: setupStatus.siteSubtitle,
+                siteFooter: setupStatus.siteFooter,
+              }
+            : undefined
+        }
         onSuccess={(loggedIn) => {
           const targetRoute = resolveDefaultRoute(loggedIn)
           const subPath = window.location.pathname.replace(/^\/app/, '') || '/'

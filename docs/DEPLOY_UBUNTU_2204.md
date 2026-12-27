@@ -1,78 +1,89 @@
-# Ubuntu 22.04 部署与运维手册
+# Ubuntu 22.04 部署与运维手册（双安装包 + `hdqn` 管理菜单）
 
-## 方案 A：Docker Compose 一键交互式部署（推荐）
-
-### 1. 服务器前置准备（Ubuntu 22.04 LTS）
-
-```bash
-sudo apt update && sudo apt install -y ca-certificates curl git openssl
-curl -fsSL https://get.docker.com | sudo sh
-sudo usermod -aG docker "$USER"
-# 重新登录后验证
-docker --version && docker compose version
-```
-
-### 2. 拉取代码并运行交互式部署向导
-
-**无需手动复制或编辑 `.env`**：直接执行部署脚本，内部数据库密码与会话签名密钥会自动强随机生成，你只需按中文提示确认 **4 个问题**（每项都有默认值与解释，一路回车也可完成）：
-
-```bash
-sudo mkdir -p /opt/hdqn && sudo chown "$USER:$USER" /opt/hdqn
-git clone <你的仓库地址> /opt/hdqn
-cd /opt/hdqn
-bash deploy/scripts/deploy-ubuntu.sh
-```
-
-向导仅询问 4 项：
-1. **Web 访问端口（`HTTP_PORT`）**：默认 `80`；若宿主机已有站点占用 80，可改填 `8080` 或 `18080`。
-2. **总系统管理员 `admin` 初始口令（`APP_PASSWORD`）**：仅首次空库启动生效；回车自动生成 16 位强随机口令并在结束时打印一次，也可自定义（至少 8 位）。
-3. **HTTPS 安全 Cookie 策略（`APP_COOKIE_SECURE`）**：默认 `auto`（HTTP IP 可直接登录，套上 HTTPS 域名/反代后自动启用 `Secure`）。
-4. **后端 JVM 内存档位（`JAVA_OPTS`）**：脚本自动读取本机物理内存并推荐对应档位（2GB 轻量 / 4GB 标准 / 8GB+ 充裕）。
-
-> 日常更新代码后再次执行 `bash deploy/scripts/deploy-ubuntu.sh`，默认回车沿用已有 `deploy/.env` 重新构建启动。如需 CI/自动化无交互部署，可传入 `--non-interactive`（支持环境变量覆盖）。
-
-### 3. 登录后初始配置
-
-用总系统管理员 `admin` 登录 `http://<服务器IP>[:端口]/app/`，会自动进入 **平台总控台**：
-1. 点击左下角头像 → **修改口令**；
-2. 在「全部人员与账号」中创建各子系统的管理员（台账管理员 / 设备管理员 / 设备库管 / 周历管理员 / 审核排版员）与普通成员/填报员；
-3. 子系统管理员登录后即可自主管理本系统人员、本系统字典与本系统审计日志。
-
-> **附件持久化说明**：`weekly` 子系统上传的活动海报与报名二维码保存于容器内 `UPLOAD_DIR`（默认 `/app/uploads`），已通过 Docker 命名卷 `uploads_data` 持久化；裸机部署请确保 `hdqn-platform.env` 中配置 `UPLOAD_DIR=/opt/hdqn/uploads` 并赋予运行用户读写权限。
-
-### 4. 一键验收与冒烟测试
-
-```bash
-bash deploy/scripts/api-smoke.sh http://127.0.0.1:<端口> admin '<管理员口令>'
-```
-
-### 5. 定时备份
-
-```bash
-sudo crontab -e
-# 每天 02:30 自动备份，保留 14 天
-30 2 * * * /opt/hdqn/deploy/scripts/backup-mysql.sh >> /var/log/hdqn-backup.log 2>&1
-```
+平台提供仿 **3x-ui** 的极简安装与运维体验，支持 **在线一键安装包** 与 **离线完整安装包**，均可选 **Docker Compose** 或 **systemd 裸机单 JAR** 运行方式。
 
 ---
 
-## 方案 B：裸机 systemd + Nginx（适合离线内网服务器）
+## 一、在线一键安装（推荐，自动拉取最新版）
 
-1. 在构建机安装 `JDK 17+`、`Node 20+` 后执行 `bash tools/build-all.sh`（内置 Maven Wrapper，无需预装 Maven），产出单 Jar：`backend/target/hdqn-platform.jar`。
-2. 在生产机创建数据库（执行 `deploy/mysql/init.sql`）并授权给 `hdqn` 用户。
-3. 部署 Jar 与环境变量：
-   ```bash
-   sudo useradd -r -s /usr/sbin/nologin hdqn || true
-   sudo mkdir -p /opt/hdqn/logs
-   sudo cp backend/target/hdqn-platform.jar /opt/hdqn/
-   sudo cp deploy/systemd/hdqn-platform.env.example /opt/hdqn/hdqn-platform.env
-   sudo chmod 600 /opt/hdqn/hdqn-platform.env
-   sudo chown -R hdqn:hdqn /opt/hdqn
-   sudo cp deploy/systemd/hdqn-platform.service /etc/systemd/system/
-   sudo systemctl daemon-reload && sudo systemctl enable --now hdqn-platform
-   ```
-4. 配置 Nginx：将 `deploy/nginx/ubuntu-host.conf` 复制到 `/etc/nginx/sites-available/hdqn-platform`，软链至 `sites-enabled/` 后 `sudo nginx -t && sudo systemctl reload nginx`。
+```bash
+bash <(curl -fsSL https://gitee.com/yhaijr/hdqn/raw/main/install.sh)
+```
 
-## HTTPS 推荐配置
+脚本会自动完成以下步骤：
+1. 选择运行方式：`1) Docker Compose（推荐）` 或 `2) systemd 裸机服务`；
+2. 配置必要参数：**Web 端口**（自动检测端口冲突）、**监听地址**（`0.0.0.0` 或 `127.0.0.1`）、**数据库模式**（内置 MySQL 8 或连接外部已有 MySQL）、**JVM 内存档位**（按物理内存自动推荐）；
+3. 自动生成强随机内部密钥与数据库密码（`chmod 600`），写入 `APP_AUTO_CREATE_ADMIN=false`；
+4. 安装全局便利管理命令 **`/usr/local/bin/hdqn`**；
+5. 等待 `/api/v1/health` 返回 `UP` 并打印访问地址。
 
-若面向公网或校内统一网关访问，推荐在宿主机 Nginx 或 Cloudflare Tunnel 上终结 TLS 并透传 `X-Forwarded-Proto: https`。后端 `APP_COOKIE_SECURE=auto` 会自动为 HTTPS 请求下发 `Secure` 属性的 HttpOnly Cookie（`hdqn_session`）。
+> **零配置账号密码**：管理员账号、口令、平台名称、默认外观（全浅色 / 深色 / 跟随系统）、启用模块、是否导入默认字典等，全部在**安装完成后首次打开 `http://<服务器IP>:<端口>/app/` 时通过网页向导设置**！
+
+---
+
+## 二、离线完整安装包（适合内网或受限网络）
+
+### 1. 在构建机生成离线包
+
+- Linux / macOS（支持加 `--with-docker-images` 一并导出 `mysql:8.0`、`eclipse-temurin:17-jre-alpine`、`nginx:1.27-alpine` 实现 100% 断网 Docker 部署）：
+  ```bash
+  bash tools/build-offline-bundle.sh
+  # 或包含 Docker 基础镜像：
+  bash tools/build-offline-bundle.sh --with-docker-images
+  ```
+- Windows PowerShell：
+  ```powershell
+  pwsh tools/build-offline-bundle.ps1
+  ```
+
+产出文件：`dist-release/hdqn-offline-2.0.0-linux-amd64.tar.gz`。
+
+### 2. 在目标服务器离线安装
+
+```bash
+tar -xzf hdqn-offline-2.0.0-linux-amd64.tar.gz
+cd hdqn-offline-2.0.0-linux-amd64
+bash install.sh
+```
+
+安装器会自动识别 `offline-manifest.json`，零 Maven / npm 联网直接加载预构建单 JAR 与静态资源。
+
+---
+
+## 三、`hdqn` 便利管理命令（仿 3x-ui）
+
+在服务器终端直接输入 **`hdqn`** 即可打开交互式管理菜单：
+
+| 选项 / 子命令 | 功能 |
+| --- | --- |
+| `hdqn start / stop / restart` | 启动 / 停止 / 重启平台服务 |
+| `hdqn status` | 查看运行模式、容器/服务状态与健康检查 |
+| `hdqn logs` | 查看实时运行日志 |
+| `hdqn config` | 修改端口、监听地址、Cookie 策略、JVM 内存并生效 |
+| `hdqn update` | 自动备份后从 Gitee 拉取最新版重建升级 |
+| `hdqn update-offline` | 从新的离线 `.tar.gz` 安装包升级 |
+| `hdqn backup` | 导出数据库 SQL + 上传附件 + 数据目录为压缩包 |
+| `hdqn restore` | 从历史备份包一键恢复 |
+| `hdqn migrate-db` | 测试目标 MySQL 8、迁移全部数据并切换连接 |
+| `hdqn migrate-server` | 整机打包（可选直接 SCP 发送到目标服务器） |
+| `hdqn import-server <包>` | 在新服务器上导入整机迁移包 |
+| `hdqn reset-admin` | 恢复默认数据库连接或紧急重置管理员口令 |
+| `hdqn cron-backup / doctor` | 管理每日 02:30 自动备份定时任务 / 环境端口自检 |
+| `hdqn uninstall` | 卸载平台（可选保留数据卷与备份） |
+
+---
+
+## 四、网页端运维（总系统管理员）
+
+登录后进入 **「平台总控台 → 系统设置与运维」**（`/app/admin/settings`），无需登录 SSH 即可完成：
+- **站点与安全设置**：名称、简称、副标题、页脚、新访客默认主题、登录态天数、Cookie 安全策略、子系统启停开关；
+- **数据库管理与切换**：查看当前数据库引擎/版本/连接池/各表行数，在线测试目标 MySQL 8 连接，一键迁移全部 20 张表并写入 `db-override.properties`，支持优雅重启生效与恢复默认；
+- **数据备份与恢复**：创建含 `database.json` + `database.sql` + 可选上传附件的 `.zip` 全量备份包（含 SHA-256 校验），支持下载、删除、一键恢复（**恢复前自动生成回滚快照 `auto-before-restore`**）以及上传外部 `.zip` 迁移包还原；
+- **服务器迁移与 CLI 指南**：一键生成并下载整机迁移包，内置常用 `hdqn` 命令速查与复制。
+
+---
+
+## 五、旧脚本兼容与 HTTPS 建议
+
+- 原有 `bash deploy/scripts/deploy-ubuntu.sh` 保留兼容（适合已有自动化调用）。
+- 面向公网访问时推荐在宿主机 Nginx 或 Cloudflare Tunnel 终结 TLS 并透传 `X-Forwarded-Proto: https`；平台默认 `APP_COOKIE_SECURE=auto` 会自动为 HTTPS 下发 `Secure` Cookie。

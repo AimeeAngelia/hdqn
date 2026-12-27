@@ -19,10 +19,13 @@
 
 ## 2. 统一 API 路径清单（`/api/v1`）
 
-- 公共：`GET /api/v1/health`
+- 公共：`GET /api/v1/health`、`GET /api/v1/setup/status`、`POST /api/v1/setup/complete`（仅空库可用）
 - 认证：`POST /api/v1/auth/login`、`POST /api/v1/auth/logout`、`GET /api/v1/auth/me`、`PUT /api/v1/auth/me/password`
 - 平台与分级系统管理：
   - `GET /api/v1/system/catalog`（已登录）、`GET /api/v1/system/overview`（总管）
+  - `GET /api/v1/system/ops/info`、`GET/PUT /api/v1/system/ops/settings`（总管）
+  - `POST /api/v1/system/ops/db/test|switch`、`DELETE /api/v1/system/ops/db/override`、`POST /api/v1/system/ops/restart`（总管）
+  - `GET/POST /api/v1/system/ops/backups`、`GET/DELETE /backups/{file}`、`POST /backups/{file}/restore`、`POST /backups/restore-upload`（总管）
   - `GET/POST /api/v1/system/users?scope=admin|ledger|equipment|weekly`、`PUT/DELETE /{id}?scope=`、`POST /{id}/reset-password?scope=`、`POST/DELETE /bind?scope=`（绑定/移出）
   - `GET/POST /api/v1/system/dicts/{type}`、`PUT/DELETE /{id}`（`type`: `departments` / `planCategories` / `categories` / `locations` / `committeeUnits` / `colleges`）
   - `GET /api/v1/system/logs?scope=admin|ledger|equipment|weekly`
