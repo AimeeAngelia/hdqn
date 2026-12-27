@@ -32,6 +32,7 @@ import type { ColumnsType } from 'antd/es/table'
 import { systemApi } from '../../api/system'
 import { weeklyApi } from '../../api/weekly'
 import ActivityFormDrawer from '../../components/weekly/ActivityFormDrawer'
+import WeeklyExportModal from '../../components/weekly/WeeklyExportModal'
 import { useAuth } from '../../context/AuthContext'
 import { WeeklyActivityStatusTag, WeeklyLevelTag } from '../../lib/labels'
 import type { DictItem } from '../../types/common'
@@ -66,6 +67,7 @@ export default function WeeklyActivitiesPage() {
   const [loading, setLoading] = useState(false)
 
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)
   const [editing, setEditing] = useState<WeeklyActivity | null>(null)
   const [detail, setDetail] = useState<WeeklyActivity | null>(null)
 
@@ -127,55 +129,6 @@ export default function WeeklyActivitiesPage() {
       await weeklyApi.deleteActivity(id)
       message.success('已删除')
       load()
-    } catch (e) {
-      message.error((e as Error).message)
-    }
-  }
-
-  const handleExportExcel = async () => {
-    if (!issueId) {
-      message.warning('请先选择期次')
-      return
-    }
-    try {
-      const res = await weeklyApi.listActivities({ issueId, page: 1, pageSize: 200 })
-      const XLSX = await import('xlsx')
-      const toSheetRows = (list: WeeklyActivity[], unitHeader: string) =>
-        list.map((a, idx) => ({
-          [unitHeader]: a.unitName,
-          序号: idx + 1,
-          活动名称: a.title,
-          活动主题: a.theme,
-          活动时间: a.formattedTime,
-          校区: (a.campuses || []).join('、'),
-          详细地点: a.locationDetail,
-          主办单位: a.hostUnit,
-          承办单位: a.organizerUnit,
-          协办单位: a.coOrganizerUnit || '',
-          活动看点: a.highlights,
-          主讲人及嘉宾: (a.speakers || []).map((s) => [s.name, s.title, s.bio].filter(Boolean).join(' ')).join('；'),
-          参与对象: [...(a.audienceTags || []), a.audienceDetail || ''].filter(Boolean).join('；'),
-          报名方式:
-            a.signupMode === 'none'
-              ? '无需报名'
-              : [a.signupMode === 'ticket' ? '门票参与' : '需要报名', a.signupChannel, a.signupDeadline]
-                  .filter(Boolean)
-                  .join(' | '),
-          海报数量: (a.posters || []).length,
-          联系人: a.contactName,
-          联系电话: a.contactPhone,
-          审核状态: a.status,
-          其他备注: a.extraNote || '',
-        }))
-
-      const wb = XLSX.utils.book_new()
-      const schools = res.items.filter((a) => a.level === 'school')
-      const colList = res.items.filter((a) => a.level === 'college')
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(toSheetRows(schools, '部门/单位')), '校级部门汇总')
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(toSheetRows(colList, '学院（部）')), '院级学院汇总')
-      const issue = issues.find((i) => i.id === issueId)
-      XLSX.writeFile(wb, `团团周历-${issue?.weekLabel ?? issueId}-汇总表.xlsx`)
-      message.success('已导出双工作表 Excel')
     } catch (e) {
       message.error((e as Error).message)
     }
@@ -396,24 +349,22 @@ export default function WeeklyActivitiesPage() {
     <div className="page-wrap">
       <div className="page-head">
         <div>
-          <h1 className="page-title">{canReviewWeekly ? '活动填报与审核' : '我的活动填报'}</h1>
+          <h1 className="page-title">{canReviewWeekly ? '活动申报与审核' : '我的活动申报'}</h1>
           <p className="page-sub">
             {canReviewWeekly
-              ? '集中查看校团委部门与各学院（部）报送活动，支持审核、驳回、导入及导出双工作表 Excel'
-              : '填报本单位本周活动预告信息，提交后由周历编辑统一审核并纳入公众号排版'}
+              ? '集中审核各部门与学院自主申报的活动，支持 Excel 导入与多条件自定义导出'
+              : '如有本周拟开展的校园活动可在此自主申报，审核通过后纳入汇总'}
           </p>
         </div>
         <Space wrap>
           {canReviewWeekly && (
-            <>
-              <Upload accept=".xlsx,.xls" showUploadList={false} beforeUpload={handleImportExcel}>
-                <Button icon={<UploadOutlined />}>导入 Excel</Button>
-              </Upload>
-              <Button icon={<DownloadOutlined />} onClick={handleExportExcel}>
-                导出汇总表
-              </Button>
-            </>
+            <Upload accept=".xlsx,.xls" showUploadList={false} beforeUpload={handleImportExcel}>
+              <Button icon={<UploadOutlined />}>导入 Excel</Button>
+            </Upload>
           )}
+          <Button icon={<DownloadOutlined />} onClick={() => setExportOpen(true)}>
+            条件导出 Excel
+          </Button>
           <Button icon={<ReloadOutlined />} onClick={load} loading={loading}>
             刷新
           </Button>
@@ -425,7 +376,7 @@ export default function WeeklyActivitiesPage() {
               setDrawerOpen(true)
             }}
           >
-            新增活动
+            申报活动
           </Button>
         </Space>
       </div>
@@ -531,6 +482,21 @@ export default function WeeklyActivitiesPage() {
         colleges={colleges}
         onClose={() => setDrawerOpen(false)}
         onSaved={load}
+      />
+
+      <WeeklyExportModal
+        open={exportOpen}
+        issues={issues}
+        committeeUnits={committeeUnits}
+        colleges={colleges}
+        initialQuery={{
+          issueIds: issueId ? [issueId] : [],
+          levels: canReviewWeekly && levelTab !== 'all' ? [levelTab] : [],
+          statuses: statusFilter !== 'all' ? [statusFilter] : [],
+          campuses: campusFilter !== 'all' ? [campusFilter] : [],
+          keyword: keyword || undefined,
+        }}
+        onClose={() => setExportOpen(false)}
       />
 
       <Drawer

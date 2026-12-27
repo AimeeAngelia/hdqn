@@ -20,7 +20,7 @@ public final class Texts {
       "super_admin", "总系统管理员",
       "admin", "管理员",
       "manager", "设备库管",
-      "editor", "审核排版员",
+      "editor", "活动审核员",
       "dept_reporter", "校级部门填报员",
       "college_reporter", "院级学院填报员",
       "member", "普通成员");

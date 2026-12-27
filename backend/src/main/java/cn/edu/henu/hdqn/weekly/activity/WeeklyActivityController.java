@@ -8,6 +8,7 @@ import cn.edu.henu.hdqn.security.ClientIp;
 import cn.edu.henu.hdqn.security.RequireSystem;
 import cn.edu.henu.hdqn.security.SystemRegistry;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.List;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -96,6 +97,13 @@ public class WeeklyActivityController {
       HttpServletRequest request) {
     service.reorder(input, user, ClientIp.of(request));
     return ApiResponse.ok();
+  }
+
+  @PostMapping("/export-query")
+  public ApiResponse<List<WeeklyActivityDtos.ActivityView>> exportQuery(
+      @RequestBody(required = false) WeeklyActivityDtos.ExportQueryInput input,
+      @RequestAttribute(AuthInterceptor.CURRENT_USER) AuthUser user) {
+    return ApiResponse.ok(service.queryForExport(input, user));
   }
 
   @PostMapping("/import")

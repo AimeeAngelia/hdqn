@@ -1668,3 +1668,295 @@ body {
     width: 100vw !important;
   }
 }
+
+/* ---------- 新增通用辅助类名（适配深浅色模式） ---------- */
+.login-topbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.login-theme-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #3a3d47;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid #e6e7ec;
+  background: rgba(255, 255, 255, 0.85);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.login-theme-btn:hover {
+  color: #101116;
+  border-color: #101116;
+}
+
+.field-label {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-bottom: 6px;
+  font-weight: 500;
+}
+
+.export-cols-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.speaker-editor-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 16px;
+}
+
+.poster-preview-card {
+  width: min(170px, calc(50% - 6px));
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 8px;
+  background: #fff;
+}
+
+@media (max-width: 520px) {
+  .login-theme-btn span {
+    display: none;
+  }
+  .login-theme-btn {
+    padding: 8px 10px;
+  }
+}
+
+/* ---------- 工作台 & 登录页深色模式 ---------- */
+[data-theme='dark'] {
+  --brand: #3b82f6;
+  --brand-600: #2563eb;
+  --ink: #e5e7eb;
+  --muted: #94a3b8;
+  --line: #1f2b3e;
+  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.32);
+}
+
+[data-theme='dark'] body {
+  background: #0b1120;
+  color: #e5e7eb;
+}
+
+[data-theme='dark'] .app-content {
+  background: #0b1120;
+}
+
+[data-theme='dark'] .app-sider {
+  background: linear-gradient(180deg, #070e1a 0%, #0a1426 58%, #060b16 100%) !important;
+  border-right: 1px solid #1e293b;
+}
+
+[data-theme='dark'] .app-mobile-header {
+  background: rgba(11, 17, 32, 0.94);
+  border-bottom-color: #1e293b;
+}
+
+[data-theme='dark'] .app-mobile-menu-btn {
+  background: #172033;
+  border-color: #263246;
+  color: #e5e7eb;
+}
+
+[data-theme='dark'] .app-mobile-sys {
+  color: #94a3b8;
+}
+
+[data-theme='dark'] .app-mobile-page {
+  color: #f1f5f9;
+}
+
+[data-theme='dark'] .boot-screen {
+  background: radial-gradient(60% 50% at 80% 10%, rgba(59, 130, 246, 0.14), transparent 70%),
+    radial-gradient(50% 45% at 15% 15%, rgba(255, 61, 110, 0.08), transparent 70%), #0b1120;
+}
+
+[data-theme='dark'] .boot-text {
+  color: #94a3b8;
+}
+
+[data-theme='dark'] .login-page-light {
+  background:
+    radial-gradient(48% 42% at 84% 12%, rgba(59, 130, 246, 0.18), transparent 72%),
+    radial-gradient(42% 38% at 10% 10%, rgba(139, 92, 246, 0.14), transparent 70%),
+    radial-gradient(48% 42% at 88% 88%, rgba(255, 61, 110, 0.1), transparent 72%),
+    radial-gradient(40% 38% at 18% 92%, rgba(31, 199, 168, 0.1), transparent 70%),
+    #0b1120;
+  color: #f1f5f9;
+}
+
+[data-theme='dark'] .login-brand-link,
+[data-theme='dark'] .login-paper-head h1 {
+  color: #f1f5f9;
+}
+
+[data-theme='dark'] .login-paper-org {
+  color: #cbd5e1;
+}
+
+[data-theme='dark'] .login-paper-tip,
+[data-theme='dark'] .login-paper-foot,
+[data-theme='dark'] .login-brand-name small {
+  color: #94a3b8;
+}
+
+[data-theme='dark'] .login-home-link,
+[data-theme='dark'] .login-theme-btn {
+  background: rgba(17, 24, 39, 0.85);
+  border-color: #2b384e;
+  color: #e2e8f0;
+}
+
+[data-theme='dark'] .login-home-link:hover,
+[data-theme='dark'] .login-theme-btn:hover {
+  border-color: #60a5fa;
+  color: #fff;
+}
+
+[data-theme='dark'] .login-paper-card {
+  background: #111827;
+  border-color: #243044;
+  box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.72);
+}
+
+[data-theme='dark'] .login-paper-submit {
+  background: #2563eb !important;
+  border-color: #2563eb !important;
+}
+
+[data-theme='dark'] .card {
+  border-color: #1f2b3e !important;
+}
+
+[data-theme='dark'] .scope-switch {
+  background: #172033 !important;
+}
+
+[data-theme='dark'] .stat-icon.tone-green {
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+}
+
+[data-theme='dark'] .stat-icon.tone-amber {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fbbf24;
+}
+
+[data-theme='dark'] .stat-icon.tone-blue {
+  background: rgba(59, 130, 246, 0.18);
+  color: #60a5fa;
+}
+
+[data-theme='dark'] .stat-icon.tone-red {
+  background: rgba(239, 68, 68, 0.16);
+  color: #f87171;
+}
+
+[data-theme='dark'] .mine-card {
+  background: linear-gradient(120deg, #131e33 0%, #111827 52%, #131c2e 100%);
+}
+
+[data-theme='dark'] .mine-badge {
+  background: rgba(59, 130, 246, 0.22);
+  color: #93c5fd;
+}
+
+[data-theme='dark'] .mine-item,
+[data-theme='dark'] .mine-progress {
+  border-left-color: #243044;
+}
+
+[data-theme='dark'] .person-name {
+  color: #cbd5e1;
+}
+
+[data-theme='dark'] .person-bar {
+  background: #1e293b;
+}
+
+[data-theme='dark'] .owner-tag {
+  background: #1e293b;
+  color: #cbd5e1;
+}
+
+[data-theme='dark'] .owner-tag.is-mine {
+  background: rgba(59, 130, 246, 0.22);
+  color: #93c5fd;
+}
+
+[data-theme='dark'] .plan-link {
+  background: #172033;
+  border-color: #334155;
+}
+
+[data-theme='dark'] .plan-link-title {
+  color: #60a5fa;
+}
+
+[data-theme='dark'] .cal-item.pending {
+  background: rgba(59, 130, 246, 0.22);
+  color: #93c5fd;
+}
+
+[data-theme='dark'] .cal-item.done {
+  background: rgba(16, 185, 129, 0.2);
+  color: #6ee7b7;
+}
+
+[data-theme='dark'] .cal-item.overdue {
+  background: rgba(239, 68, 68, 0.22);
+  color: #fca5a5;
+}
+
+[data-theme='dark'] .cal-item.more {
+  background: #1e293b;
+  color: #94a3b8;
+}
+
+[data-theme='dark'] .event-section-title {
+  color: #cbd5e1;
+}
+
+[data-theme='dark'] .event-field-label {
+  color: #94a3b8;
+}
+
+[data-theme='dark'] .event-field-value {
+  color: #f1f5f9;
+}
+
+[data-theme='dark'] .ant-table-tbody > tr.row-error > td {
+  background: rgba(225, 29, 72, 0.16) !important;
+}
+
+[data-theme='dark'] .export-cols-box,
+[data-theme='dark'] .speaker-editor-box {
+  background: #0f172a;
+  border-color: #263246;
+}
+
+[data-theme='dark'] .poster-preview-card {
+  background: #172033;
+  border-color: #263246;
+}
+
+[data-theme='dark'] .cell-muted {
+  color: #475569;
+}
+
+[data-theme='dark'] .section-note,
+[data-theme='dark'] .stat-hint,
+[data-theme='dark'] .list-meta {
+  color: #94a3b8;
+}

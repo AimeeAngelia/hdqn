@@ -39,9 +39,9 @@ function roleOptionsFor(scope: SystemCode) {
   }
   if (scope === 'weekly') {
     return [
-      { value: 'dept_reporter', label: '校级部门填报员（仅填报校级活动）' },
-      { value: 'college_reporter', label: '院级学院填报员（仅填报院级活动）' },
-      { value: 'editor', label: '审核排版员（审核活动、期次与排版导出）' },
+      { value: 'dept_reporter', label: '校级部门填报员（自主申报校级活动）' },
+      { value: 'college_reporter', label: '院级学院填报员（自主申报院级活动）' },
+      { value: 'editor', label: '活动审核员（审核活动、期次与条件导出）' },
       { value: 'admin', label: '周历管理员（本系统管理、人员、字典与日志）' },
     ]
   }
@@ -405,7 +405,7 @@ export default function UsersPage({ scope }: { scope: SystemCode }) {
         { value: 'super_admin', label: '总系统管理员' },
         { value: 'admin', label: '子系统管理员' },
         { value: 'manager', label: '设备库管' },
-        { value: 'editor', label: '审核排版员' },
+        { value: 'editor', label: '活动审核员' },
         { value: 'dept_reporter', label: '校级部门填报员' },
         { value: 'college_reporter', label: '院级学院填报员' },
         { value: 'member', label: '普通成员' },

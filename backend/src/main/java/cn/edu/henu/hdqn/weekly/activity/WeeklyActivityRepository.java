@@ -34,6 +34,25 @@ public class WeeklyActivityRepository {
       int pageSize) {
   }
 
+  public record ExportFilter(
+      List<Long> issueIds,
+      List<String> levels,
+      List<Long> unitIds,
+      List<String> unitNames,
+      List<String> statuses,
+      List<String> campuses,
+      boolean campusMatchAll,
+      LocalDate dateFrom,
+      LocalDate dateTo,
+      List<String> signupModes,
+      Boolean hasSpeaker,
+      Boolean hasPoster,
+      String audienceKeyword,
+      String keyword,
+      Long ownerId,
+      String sortBy) {
+  }
+
   public record StoredRow(
       long issueId,
       String level,
@@ -115,6 +134,104 @@ public class WeeklyActivityRepository {
             + " ORDER BY a.sort_order ASC, a.activity_date ASC, a.start_time ASC, a.id ASC LIMIT ? OFFSET ?",
         (rs, rowNum) -> map(rs),
         params.toArray());
+  }
+
+  public List<WeeklyActivityDtos.ActivityView> listForExport(ExportFilter filter) {
+    List<String> clauses = new ArrayList<>();
+    List<Object> params = new ArrayList<>();
+
+    if (filter.issueIds() != null && !filter.issueIds().isEmpty()) {
+      clauses.add("a.issue_id IN (" + placeholders(filter.issueIds().size()) + ")");
+      params.addAll(filter.issueIds());
+    }
+    if (filter.levels() != null && !filter.levels().isEmpty()) {
+      clauses.add("a.level IN (" + placeholders(filter.levels().size()) + ")");
+      params.addAll(filter.levels());
+    }
+    if ((filter.unitIds() != null && !filter.unitIds().isEmpty())
+        || (filter.unitNames() != null && !filter.unitNames().isEmpty())) {
+      List<String> unitOr = new ArrayList<>();
+      if (filter.unitIds() != null && !filter.unitIds().isEmpty()) {
+        unitOr.add("a.unit_id IN (" + placeholders(filter.unitIds().size()) + ")");
+        params.addAll(filter.unitIds());
+      }
+      if (filter.unitNames() != null && !filter.unitNames().isEmpty()) {
+        unitOr.add("a.unit_name IN (" + placeholders(filter.unitNames().size()) + ")");
+        params.addAll(filter.unitNames());
+      }
+      clauses.add("(" + String.join(" OR ", unitOr) + ")");
+    }
+    if (filter.statuses() != null && !filter.statuses().isEmpty()) {
+      clauses.add("a.status IN (" + placeholders(filter.statuses().size()) + ")");
+      params.addAll(filter.statuses());
+    }
+    if (filter.campuses() != null && !filter.campuses().isEmpty()) {
+      List<String> campusExprs = new ArrayList<>();
+      for (String campus : filter.campuses()) {
+        campusExprs.add("a.campuses LIKE ?");
+        params.add("%" + campus + "%");
+      }
+      String joiner = filter.campusMatchAll() ? " AND " : " OR ";
+      clauses.add("(" + String.join(joiner, campusExprs) + ")");
+    }
+    if (filter.dateFrom() != null) {
+      clauses.add("a.activity_date >= ?");
+      params.add(Date.valueOf(filter.dateFrom()));
+    }
+    if (filter.dateTo() != null) {
+      clauses.add("a.activity_date <= ?");
+      params.add(Date.valueOf(filter.dateTo()));
+    }
+    if (filter.signupModes() != null && !filter.signupModes().isEmpty()) {
+      clauses.add("a.signup_mode IN (" + placeholders(filter.signupModes().size()) + ")");
+      params.addAll(filter.signupModes());
+    }
+    if (filter.hasSpeaker() != null) {
+      clauses.add("a.has_speaker = ?");
+      params.add(filter.hasSpeaker() ? 1 : 0);
+    }
+    if (filter.hasPoster() != null) {
+      if (filter.hasPoster()) {
+        clauses.add("(a.posters_json IS NOT NULL AND a.posters_json LIKE '%fileId%')");
+      } else {
+        clauses.add("(a.posters_json IS NULL OR a.posters_json NOT LIKE '%fileId%')");
+      }
+    }
+    if (filter.audienceKeyword() != null && !filter.audienceKeyword().isBlank()) {
+      String like = "%" + filter.audienceKeyword().trim() + "%";
+      clauses.add("(a.audience_tags LIKE ? OR COALESCE(a.audience_detail, '') LIKE ?)");
+      params.add(like);
+      params.add(like);
+    }
+    if (filter.keyword() != null && !filter.keyword().isBlank()) {
+      String like = "%" + filter.keyword().trim() + "%";
+      clauses.add("(a.title LIKE ? OR a.theme LIKE ? OR COALESCE(a.highlights, '') LIKE ?"
+          + " OR a.unit_name LIKE ? OR a.location_detail LIKE ? OR a.host_unit LIKE ?"
+          + " OR a.organizer_unit LIKE ? OR a.contact_name LIKE ?)");
+      for (int i = 0; i < 8; i++) {
+        params.add(like);
+      }
+    }
+    if (filter.ownerId() != null) {
+      clauses.add("a.owner_id = ?");
+      params.add(filter.ownerId());
+    }
+
+    String where = clauses.isEmpty() ? "" : " WHERE " + String.join(" AND ", clauses);
+    String orderBy = switch (filter.sortBy() == null ? "date_asc" : filter.sortBy()) {
+      case "date_desc" -> " ORDER BY a.activity_date DESC, a.start_time DESC, a.id DESC";
+      case "unit_asc" -> " ORDER BY a.level ASC, a.unit_name ASC, a.activity_date ASC, a.id ASC";
+      case "created_desc" -> " ORDER BY a.created_at DESC, a.id DESC";
+      case "level_date" -> " ORDER BY a.level ASC, a.activity_date ASC, a.start_time ASC, a.id ASC";
+      default -> " ORDER BY a.activity_date ASC, a.start_time ASC, a.id ASC";
+    };
+
+    return jdbc.query(SELECT_SQL + where + orderBy + " LIMIT 2000",
+        (rs, rowNum) -> map(rs), params.toArray());
+  }
+
+  private static String placeholders(int count) {
+    return String.join(",", java.util.Collections.nCopies(count, "?"));
   }
 
   public WeeklyActivityDtos.ActivityView findById(long id) {

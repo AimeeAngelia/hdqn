@@ -32,13 +32,13 @@ export function systemRoleLabel(systemCode: SystemCode, role: Role | string): st
   }
   if (systemCode === 'weekly') {
     if (role === 'admin') return '周历管理员'
-    if (role === 'editor') return '审核排版员'
+    if (role === 'editor') return '活动审核员'
     if (role === 'dept_reporter') return '校级部门填报员'
     if (role === 'college_reporter') return '院级学院填报员'
   }
   if (role === 'admin') return '管理员'
   if (role === 'manager') return '设备库管'
-  if (role === 'editor') return '审核排版员'
+  if (role === 'editor') return '活动审核员'
   if (role === 'dept_reporter') return '校级部门填报员'
   if (role === 'college_reporter') return '院级学院填报员'
   return '普通成员'
@@ -57,7 +57,7 @@ export const ROLE_COLOR: Record<string, string> = {
 export const WEEKLY_ISSUE_STATUS_LABEL: Record<WeeklyIssueStatus, string> = {
   draft: '草稿',
   collecting: '征集中',
-  reviewing: '审核排版中',
+  reviewing: '审核中',
   published: '已发布',
   archived: '已归档',
 }

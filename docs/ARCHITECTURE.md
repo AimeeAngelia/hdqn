@@ -37,7 +37,7 @@
   - `GET/POST /api/v1/equipment/borrows`、`GET /mine`、`GET /overdue`、`POST /{id}/approve|reject|return|cancel`
   - `GET/POST /api/v1/equipment/repairs`、`POST /{id}/resolve`、`DELETE /{id}`
 - 团团周历（`@RequireSystem("weekly")`）：
-  - `GET /api/v1/weekly/dashboard?issueId=`
+  - `GET /api/v1/weekly/dashboard?issueId=`（自主申报统计，仅含已参与单位及数量）
   - `GET/POST /api/v1/weekly/issues`、`GET /active`、`PUT/DELETE /{id}`、`POST /{id}/status`
-  - `GET/POST /api/v1/weekly/activities`、`GET/PUT/DELETE /{id}`、`POST /{id}/review`、`POST /reorder`、`POST /import`
+  - `GET/POST /api/v1/weekly/activities`、`POST /export-query`（多条件 Excel 导出检索）、`GET/PUT/DELETE /{id}`、`POST /{id}/review`、`POST /reorder`、`POST /import`
   - `POST /api/v1/weekly/files`（multipart 图片上传）、`GET /api/v1/weekly/files/{id}`

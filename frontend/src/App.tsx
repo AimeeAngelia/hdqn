@@ -9,10 +9,13 @@ import {
   MenuFoldOutlined,
   MenuOutlined,
   MenuUnfoldOutlined,
+  MoonOutlined,
+  SunOutlined,
   SwapOutlined,
 } from '@ant-design/icons'
 import { authApi } from './api/auth'
 import { AuthProvider, useAuth, type AuthContextValue } from './context/AuthContext'
+import { useTheme } from './context/ThemeContext'
 import { useIsMobile } from './hooks/useIsMobile'
 import type { Role, SystemCode, User } from './types/common'
 import LoginPage from './pages/auth/LoginPage'
@@ -43,7 +46,9 @@ function Shell() {
   const { user, isSuperAdmin, accessibleSystems, roleIn, onLogout } = auth
   const navigate = useNavigate()
   const location = useLocation()
+  const { mode, resolved, cycleMode } = useTheme()
   const isMobile = useIsMobile(768)
+  const themeLabel = mode === 'system' ? '跟随系统' : mode === 'dark' ? '深色模式' : '浅色模式'
   const [collapsed, setCollapsed] = useState(false)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [passwordOpen, setPasswordOpen] = useState(false)
@@ -73,11 +78,11 @@ function Shell() {
       : activeRole === 'manager'
         ? '设备库管 · 审批借还与维护设备'
         : activeRole === 'editor'
-          ? '审核排版员 · 审核活动与周历排版'
+          ? '活动审核员 · 审核活动与条件导出'
           : activeRole === 'dept_reporter'
-            ? '校级部门填报员 · 填报校级活动'
+            ? '校级部门填报员 · 自主申报校级活动'
             : activeRole === 'college_reporter'
-              ? '院级学院填报员 · 填报院级活动'
+              ? '院级学院填报员 · 自主申报院级活动'
               : activeSystem === 'ledger'
                 ? '台账成员 · 新增及管理本人记录'
                 : '设备成员 · 查看器材与借还报修'
@@ -183,6 +188,15 @@ function Shell() {
               {!isCollapsed && <DownOutlined style={{ fontSize: 10, color: 'rgba(255,255,255,.45)' }} />}
             </button>
           </Dropdown>
+          <button
+            type="button"
+            className="sider-link"
+            onClick={cycleMode}
+            title={`主题：${themeLabel}（点击切换）`}
+          >
+            {resolved === 'dark' ? <SunOutlined /> : <MoonOutlined />}
+            {!isCollapsed && <span>{themeLabel}</span>}
+          </button>
           {!isDrawer && (
             <button type="button" className="sider-link" onClick={() => setCollapsed(!collapsed)}>
               {collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
@@ -241,6 +255,15 @@ function Shell() {
               <span className="app-mobile-sys">{activeMeta.name}</span>
               <span className="app-mobile-page">{currentPageLabel}</span>
             </div>
+            <button
+              type="button"
+              className="app-mobile-menu-btn"
+              onClick={cycleMode}
+              aria-label={`切换主题，当前${themeLabel}`}
+              title={`主题：${themeLabel}`}
+            >
+              {resolved === 'dark' ? <SunOutlined /> : <MoonOutlined />}
+            </button>
             <Dropdown
               trigger={['click']}
               placement="bottomRight"

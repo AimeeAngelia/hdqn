@@ -329,6 +329,37 @@ if (menuToggle && mobileDrawer) {
   })
 }
 
+/* 主题切换（与 /app/ 共享 localStorage hdqn_theme） */
+const themeToggle = $<HTMLButtonElement>('#themeToggle')
+if (themeToggle) {
+  const apply = (mode: 'light' | 'dark' | 'system') => {
+    const isDark =
+      mode === 'dark' ||
+      (mode === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)
+    const resolved = isDark ? 'dark' : 'light'
+    document.documentElement.setAttribute('data-theme', resolved)
+    document.documentElement.style.colorScheme = resolved
+    const label = mode === 'system' ? '跟随系统' : mode === 'dark' ? '深色模式' : '浅色模式'
+    themeToggle.title = `当前：${label}（点击切换）`
+  }
+  const getMode = (): 'light' | 'dark' | 'system' => {
+    const raw = localStorage.getItem('hdqn_theme')
+    return raw === 'light' || raw === 'dark' || raw === 'system' ? raw : 'system'
+  }
+  apply(getMode())
+  themeToggle.addEventListener('click', () => {
+    const cur = getMode()
+    const next = cur === 'light' ? 'dark' : cur === 'dark' ? 'system' : 'light'
+    localStorage.setItem('hdqn_theme', next)
+    apply(next)
+  })
+  if (window.matchMedia) {
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+      if (getMode() === 'system') apply('system')
+    })
+  }
+}
+
 layout()
 frame()
 window.addEventListener('load', () => {

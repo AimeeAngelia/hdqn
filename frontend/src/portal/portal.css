@@ -559,6 +559,96 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--blue);outline-offse
   .menu-toggle{display:inline-flex}
 }
 
+/* ================= 主题切换与深色模式（不改动开屏动画） ================= */
+.theme-toggle{
+  width:38px;height:38px;flex:none;border-radius:50%;padding:0;
+  display:inline-flex;align-items:center;justify-content:center;
+  border:1px solid rgba(16,17,22,.16);background:rgba(255,255,255,.78);
+  color:var(--ink);cursor:pointer;transition:.3s var(--ease);
+}
+.theme-toggle svg{width:16px;height:16px}
+.theme-toggle .ico-sun{display:none}
+.theme-toggle .ico-moon{display:block}
+.theme-toggle:hover{border-color:var(--ink);transform:translateY(-1px)}
+
+[data-theme="dark"]{
+  --ink:#f1f5f9;
+  --ink-soft:#cbd5e1;
+  --muted:#94a3b8;
+  --line:#243044;
+  --paper:#0b1120;
+  --cream:#111b2e;
+  --gray:#0f172a;
+}
+[data-theme="dark"] .theme-toggle{
+  border-color:rgba(241,245,249,.22);
+  background:rgba(17,24,39,.82);
+  color:#f8fafc;
+}
+[data-theme="dark"] .theme-toggle .ico-sun{display:block}
+[data-theme="dark"] .theme-toggle .ico-moon{display:none}
+[data-theme="dark"] .theme-toggle:hover{border-color:var(--yellow);color:var(--yellow)}
+
+[data-theme="dark"] .intro{background:#0b1120}
+[data-theme="dark"] .intro-line{background:rgba(241,245,249,.18)}
+[data-theme="dark"] .nav.scrolled{
+  background:rgba(11,17,32,.86);
+  box-shadow:0 1px 0 var(--line),0 8px 30px rgba(0,0,0,.35);
+}
+[data-theme="dark"] .ledger-btn{
+  border-color:rgba(241,245,249,.22);
+  background:rgba(17,24,39,.78);
+  color:#f8fafc;
+}
+[data-theme="dark"] .menu-toggle{
+  border-color:rgba(241,245,249,.22);
+  background:rgba(17,24,39,.84);
+}
+[data-theme="dark"] .mobile-drawer{
+  background:rgba(15,23,42,.97);
+  border-color:#263246;
+  box-shadow:0 20px 50px -20px rgba(0,0,0,.65);
+}
+[data-theme="dark"] .hero::before{
+  background:
+    radial-gradient(50% 45% at 78% 18%,rgba(255,210,63,.16),transparent 70%),
+    radial-gradient(45% 40% at 12% 8%,rgba(61,107,255,.22),transparent 70%),
+    radial-gradient(55% 50% at 92% 82%,rgba(255,61,110,.18),transparent 72%),
+    radial-gradient(40% 40% at 30% 95%,rgba(31,199,168,.15),transparent 70%);
+}
+[data-theme="dark"] .art-core{
+  background:conic-gradient(from 140deg,#2e2845,#3b2435,#1b2a4a,#163832,#2e2845);
+  box-shadow:inset 0 0 60px rgba(255,255,255,.06),0 30px 70px rgba(0,0,0,.45);
+}
+[data-theme="dark"] .art-core span{
+  background:linear-gradient(160deg,#f8fafc 40%,#94a3b8);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+[data-theme="dark"] .orbit.o1{border-color:rgba(241,245,249,.22)}
+[data-theme="dark"] .orbit::after{box-shadow:0 0 0 5px rgba(11,17,32,.8)}
+[data-theme="dark"] .sticker circle{fill:#172033}
+[data-theme="dark"] .sticker text{fill:#e2e8f0}
+[data-theme="dark"] .pill-tag{background:#f1f5f9;color:#0f172a}
+[data-theme="dark"] .pill-tag.two{background:var(--yellow);color:#101116}
+[data-theme="dark"] .btn-fill{background:#f1f5f9;color:#0f172a}
+[data-theme="dark"] .btn-fill:hover{color:#fff}
+[data-theme="dark"] .btn-line{border-color:rgba(241,245,249,.45);color:#f1f5f9}
+[data-theme="dark"] .btn-line:hover{color:#101116;border-color:var(--yellow)}
+[data-theme="dark"] .mq-1{background:#050811;border-top:1px solid #1e293b}
+[data-theme="dark"] .about-text p b{color:#f8fafc;background:linear-gradient(transparent 62%,rgba(255,210,63,.35) 62%)}
+[data-theme="dark"] .quote{background:#162033}
+[data-theme="dark"] .dept-cta{background:#162033;border-color:rgba(241,245,249,.24)}
+[data-theme="dark"] .steps::before{background:rgba(241,245,249,.14)}
+[data-theme="dark"] .step::before{background:#0b1120;border-color:rgba(241,245,249,.28)}
+[data-theme="dark"] .flow-aside .num-ghost{-webkit-text-stroke:1px rgba(241,245,249,.18)}
+[data-theme="dark"] .band-title{background:rgba(15,23,42,.92);color:#f8fafc}
+[data-theme="dark"] .band-item{background:rgba(15,23,42,.82);border-color:rgba(255,255,255,.16)}
+[data-theme="dark"] .band-item b{color:#f8fafc}
+[data-theme="dark"] .band-item span{color:#cbd5e1}
+[data-theme="dark"] .cur-ring{border-color:rgba(241,245,249,.45)}
+[data-theme="dark"] .join{background:#050811}
+[data-theme="dark"] footer{background:#050811}
+
 @media (prefers-reduced-motion: reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}

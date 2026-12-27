@@ -49,7 +49,7 @@ public class InitialAdminRunner implements ApplicationRunner {
     catalog.ensureSystem(SystemRegistry.EQUIPMENT, "设备管家",
         "器材台账、借还审批、逾期督办与故障维修全生命周期管理", 2, now);
     catalog.ensureSystem(SystemRegistry.WEEKLY, "团团周历",
-        "校院两级活动征集、审核统计与公众号周历一键排版", 3, now);
+        "校院两级活动自主申报、审核统计与多条件 Excel 导出", 3, now);
 
     if (properties.isSeedDefaultDicts()) {
       seedIfEmpty("departments", List.of("运营中心", "综合中心", "内容中心", "视频中心", "视觉中心"));

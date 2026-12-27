@@ -206,13 +206,36 @@ class WeeklyWorkflowIntegrationTest {
             .andExpect(status().isOk())
             .andReturn().getResponse().getContentAsString()).path("data");
     org.junit.jupiter.api.Assertions.assertEquals(2L, dash.path("totals").path("totalActivities").asLong());
-    org.junit.jupiter.api.Assertions.assertEquals(5, dash.path("schoolUnitCoverage").size());
-    org.junit.jupiter.api.Assertions.assertEquals(36, dash.path("collegeUnitCoverage").size());
+    org.junit.jupiter.api.Assertions.assertEquals(1L, dash.path("totals").path("participatingSchoolUnits").asLong());
+    org.junit.jupiter.api.Assertions.assertEquals(1L, dash.path("totals").path("participatingCollegeUnits").asLong());
+    org.junit.jupiter.api.Assertions.assertEquals(1, dash.path("schoolUnitStats").size());
+    org.junit.jupiter.api.Assertions.assertEquals(1, dash.path("collegeUnitStats").size());
 
-    // 普通填报员看板不返回全校催报清单
+    // 普通填报员看板不返回全校单位统计
     mvc.perform(get("/api/v1/weekly/dashboard?issueId=" + issueId).cookie(wkDept))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.data.schoolUnitCoverage.length()").value(0));
+        .andExpect(jsonPath("$.data.schoolUnitStats.length()").value(0));
+
+    // 复杂条件导出查询：审核员按多条件过滤
+    mvc.perform(post("/api/v1/weekly/activities/export-query")
+            .cookie(wkEditor)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"issueIds\":[" + issueId + "],\"levels\":[\"school\"],\"statuses\":[\"approved\"],"
+                + "\"campuses\":[\"明伦校区\",\"金明校区\"],\"campusMatchAll\":true,"
+                + "\"dateFrom\":\"2026-12-15\",\"dateTo\":\"2026-12-17\","
+                + "\"signupModes\":[\"required\"],\"hasSpeaker\":true,\"hasPoster\":true,\"sortBy\":\"date_asc\"}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.length()").value(1))
+        .andExpect(jsonPath("$.data[0].id").value(deptActId));
+
+    // 条件导出数据隔离：普通填报员即使不传条件也仅能导出本人记录
+    mvc.perform(post("/api/v1/weekly/activities/export-query")
+            .cookie(wkDept)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"issueIds\":[" + issueId + "]}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.length()").value(1))
+        .andExpect(jsonPath("$.data[0].id").value(deptActId));
 
     // 批量导入与周历审计日志
     mvc.perform(post("/api/v1/weekly/activities/import")

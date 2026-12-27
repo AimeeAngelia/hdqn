@@ -156,6 +156,24 @@ export interface WeeklyActivityQuery {
   pageSize?: number
 }
 
+export interface WeeklyExportQuery {
+  issueIds?: number[]
+  levels?: WeeklyLevel[]
+  unitIds?: number[]
+  unitNames?: string[]
+  statuses?: WeeklyActivityStatus[]
+  campuses?: string[]
+  campusMatchAll?: boolean
+  dateFrom?: string
+  dateTo?: string
+  signupModes?: WeeklySignupMode[]
+  hasSpeaker?: boolean | null
+  hasPoster?: boolean | null
+  audienceKeyword?: string
+  keyword?: string
+  sortBy?: 'date_asc' | 'date_desc' | 'unit_asc' | 'created_desc' | 'level_date'
+}
+
 export interface WeeklyDashboardTotals {
   totalActivities: number
   approvedCount: number
@@ -163,14 +181,9 @@ export interface WeeklyDashboardTotals {
   rejectedCount: number
   schoolCount: number
   collegeCount: number
+  participatingSchoolUnits: number
+  participatingCollegeUnits: number
   mySubmittedCount: number
-}
-
-export interface UnitCoverageItem {
-  unitId: number
-  unitName: string
-  count: number
-  submitted: boolean
 }
 
 export interface WeeklyTrendPoint {
@@ -187,8 +200,8 @@ export interface NameCountItem {
 export interface WeeklyDashboard {
   activeIssue: WeeklyIssue | null
   totals: WeeklyDashboardTotals
-  schoolUnitCoverage: UnitCoverageItem[]
-  collegeUnitCoverage: UnitCoverageItem[]
+  schoolUnitStats: NameCountItem[]
+  collegeUnitStats: NameCountItem[]
   issueTrend: WeeklyTrendPoint[]
   campusDistribution: NameCountItem[]
   recentLogs: AuditLog[]

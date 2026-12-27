@@ -108,4 +108,22 @@ public final class WeeklyActivityDtos {
 
   public record BatchImportResult(int inserted, int skipped, List<String> errors) {
   }
+
+  public record ExportQueryInput(
+      List<Long> issueIds,
+      List<String> levels,
+      List<Long> unitIds,
+      List<String> unitNames,
+      List<String> statuses,
+      List<String> campuses,
+      Boolean campusMatchAll,
+      String dateFrom,
+      String dateTo,
+      List<String> signupModes,
+      Boolean hasSpeaker,
+      Boolean hasPoster,
+      String audienceKeyword,
+      String keyword,
+      String sortBy) {
+  }
 }

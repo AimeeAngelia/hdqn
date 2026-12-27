@@ -46,7 +46,7 @@ Dense machine-oriented reference for LLMs and coding agents. For human prose, se
 - `system/audit/` — `AuditLogView` (`systemCode`), `AuditRepository`, `AuditService`, `AuditController`.
 - `ledger/` — `@RequireSystem("ledger")`: `article/`, `plan/`, `event/`, `meta/` (merges `planCategories` dict), `stats/`. Ownership checks use `user.isLedgerAdmin()`.
 - `equipment/` — `@RequireSystem("equipment")`: `device/` (write requires `admin`/`manager`), `borrow/` (approve/reject requires `admin`/`manager`; list/overdue/return/cancel scoped for `member`), `repair/` (resolve requires `admin`/`manager`; delete requires `admin`), `dashboard/`.
-- `weekly/` — `@RequireSystem("weekly")`: `file/` (image upload/download `<= 10MB` under `${UPLOAD_DIR}/weekly/yyyy-MM/`), `issue/` (CRUD & status workflow), `activity/` (structured Row 2 fields, role-locked `school`/`college`, reporter isolation, review/reorder/batch import), `dashboard/` (totals, missing-unit coverage, trend, campus distribution).
+- `weekly/` — `@RequireSystem("weekly")`: `file/` (image upload/download `<= 10MB` under `${UPLOAD_DIR}/weekly/yyyy-MM/`), `issue/` (CRUD & status workflow), `activity/` (structured Row 2 fields, voluntary submission, role-locked `school`/`college`, reporter isolation, review/reorder/batch import, `POST /export-query` multi-condition export query capped at 2000 rows), `dashboard/` (totals with `participatingSchoolUnits`/`participatingCollegeUnits`, only-participating `schoolUnitStats`/`collegeUnitStats`, trend, campus distribution).
 - Tests: `AuthAndRbacIntegrationTest`, `LedgerWorkflowIntegrationTest`, `EquipmentWorkflowIntegrationTest`, `WeeklyWorkflowIntegrationTest`.
 
 ### Frontend (`frontend/src/`)
@@ -58,7 +58,9 @@ Dense machine-oriented reference for LLMs and coding agents. For human prose, se
 - `App.tsx` — Unified login gate, dynamic system switcher (only shown when `accessibleSystems.length > 1`), per-system role banner & menu, `ErrorBoundary` + `Suspense`.
 - `pages/admin/AdminOverviewPage.tsx` — Super-admin console overview.
 - `pages/system/{UsersPage.tsx,DictsPage.tsx,AuditLogsPage.tsx}` — Reusable scoped management pages accepting `{ scope: SystemCode }`.
-- `pages/ledger/*`, `pages/equipment/*`, `pages/auth/LoginPage.tsx`.
+- `context/ThemeContext.tsx` — Shared 3-mode theme (`light` / `dark` / `system`) synced via `localStorage['hdqn_theme']` across `/`, `/app/` login, workspace, AntD 5 `darkAlgorithm`, and ECharts.
+- `components/weekly/WeeklyExportModal.tsx` — Multi-condition Excel export modal (15+ filters, live count & top-5 preview, 4 sheet-split modes, optional summary sheet, 27 selectable columns).
+- `pages/ledger/*`, `pages/equipment/*`, `pages/weekly/*`, `pages/auth/LoginPage.tsx`.
 
 ## 4. Database Schema (`V1__init_schema.sql`, 19 tables)
 
@@ -80,7 +82,7 @@ Dense machine-oriented reference for LLMs and coding agents. For human prose, se
 | `equipment_devices` | PK `id`, UK `code`, FK `category_id`, FK `location_id` |
 | `equipment_borrows` | PK `id`, FK `device_id`, `applicant_id`, `department_id`, `approver_id` |
 | `equipment_repairs` | PK `id`, FK `device_id`, `reporter_id` |
-| `weekly_issues` | PK `id`, `week_label`, `date_range`, `status`, intro/outro template fields |
+| `weekly_issues` | PK `id`, `week_label`, `date_range`, `status`, optional template fields (kept in V1 schema, unused in UI) |
 | `weekly_files` | PK `id`, `original_name`, `content_type`, `storage_path`, FK `uploader_id -> users(id)` |
 | `weekly_activities` | PK `id`, FK `issue_id ON DELETE CASCADE`, `level` (`school`/`college`), structured Row 2 fields, `signup_qr_file_id`, `posters_json`, `status`, `sort_order`, FK `owner_id` |
 

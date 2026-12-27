@@ -1,11 +1,14 @@
 import { useState } from 'react'
 import { Button, Form, Input, message } from 'antd'
-import { ArrowLeftOutlined, LockOutlined, UserOutlined } from '@ant-design/icons'
+import { ArrowLeftOutlined, LockOutlined, MoonOutlined, SunOutlined, UserOutlined } from '@ant-design/icons'
 import { authApi } from '../../api/auth'
+import { useTheme } from '../../context/ThemeContext'
 import type { User } from '../../types/common'
 
 export default function LoginPage({ onSuccess }: { onSuccess: (user: User) => void }) {
+  const { mode, resolved, cycleMode } = useTheme()
   const [loading, setLoading] = useState(false)
+  const themeLabel = mode === 'system' ? '跟随系统' : mode === 'dark' ? '深色模式' : '浅色模式'
 
   const handleFinish = async (values: { username: string; password: string }) => {
     setLoading(true)
@@ -30,9 +33,21 @@ export default function LoginPage({ onSuccess }: { onSuccess: (user: User) => vo
             <small>YOUTH MEDIA CENTER</small>
           </span>
         </a>
-        <a href="/" className="login-home-link">
-          <ArrowLeftOutlined /> 返回河大青年首页
-        </a>
+        <div className="login-topbar-actions">
+          <button
+            type="button"
+            className="login-theme-btn"
+            onClick={cycleMode}
+            title={`当前：${themeLabel}（点击切换）`}
+            aria-label={`切换主题，当前${themeLabel}`}
+          >
+            {resolved === 'dark' ? <SunOutlined /> : <MoonOutlined />}
+            <span>{themeLabel}</span>
+          </button>
+          <a href="/" className="login-home-link">
+            <ArrowLeftOutlined /> 返回首页
+          </a>
+        </div>
       </header>
 
       <main className="login-center">

@@ -79,6 +79,78 @@ public class WeeklyActivityService {
     return new PageResponse<>(items, total, safePage, safeSize);
   }
 
+  public List<WeeklyActivityDtos.ActivityView> queryForExport(
+      WeeklyActivityDtos.ExportQueryInput input, AuthUser user) {
+    WeeklyActivityDtos.ExportQueryInput safe = input == null
+        ? new WeeklyActivityDtos.ExportQueryInput(
+            null, null, null, null, null, null, null, null, null, null, null, null, null, null, null)
+        : input;
+
+    boolean reviewer = user.canReviewWeekly();
+    Long ownerFilter = reviewer ? null : user.id();
+    List<String> levels;
+    if (!reviewer) {
+      levels = List.of(user.isWeeklyCollegeReporter() ? "college" : "school");
+    } else {
+      levels = normalizeAllowedStrings(safe.levels(), Set.of("school", "college"));
+    }
+
+    List<String> statuses = normalizeAllowedStrings(safe.statuses(), Set.of("draft", "pending", "approved", "rejected"));
+    List<String> signupModes = normalizeAllowedStrings(safe.signupModes(), SIGNUP_MODES);
+    List<String> campuses = cleanStringList(safe.campuses());
+    List<String> unitNames = cleanStringList(safe.unitNames());
+    List<Long> issueIds = safe.issueIds() == null ? List.of()
+        : safe.issueIds().stream().filter(i -> i != null && i > 0).distinct().toList();
+    List<Long> unitIds = safe.unitIds() == null ? List.of()
+        : safe.unitIds().stream().filter(i -> i != null && i > 0).distinct().toList();
+
+    LocalDate dateFrom = Texts.parseDate(safe.dateFrom());
+    LocalDate dateTo = Texts.parseDate(safe.dateTo());
+    String sortBy = safe.sortBy() == null ? "date_asc" : safe.sortBy().trim().toLowerCase();
+
+    WeeklyActivityRepository.ExportFilter filter = new WeeklyActivityRepository.ExportFilter(
+        issueIds,
+        levels,
+        unitIds,
+        unitNames,
+        statuses,
+        campuses,
+        Boolean.TRUE.equals(safe.campusMatchAll()),
+        dateFrom,
+        dateTo,
+        signupModes,
+        safe.hasSpeaker(),
+        safe.hasPoster(),
+        Texts.clean(safe.audienceKeyword(), 64),
+        Texts.clean(safe.keyword(), 100),
+        ownerFilter,
+        sortBy);
+    return activities.listForExport(filter);
+  }
+
+  private List<String> normalizeAllowedStrings(List<String> raw, Set<String> allowed) {
+    if (raw == null || raw.isEmpty()) {
+      return List.of();
+    }
+    return raw.stream()
+        .filter(s -> s != null && !s.isBlank())
+        .map(s -> s.trim().toLowerCase())
+        .filter(allowed::contains)
+        .distinct()
+        .toList();
+  }
+
+  private List<String> cleanStringList(List<String> raw) {
+    if (raw == null || raw.isEmpty()) {
+      return List.of();
+    }
+    return raw.stream()
+        .map(s -> Texts.clean(s, 64))
+        .filter(s -> s != null && !s.isBlank())
+        .distinct()
+        .toList();
+  }
+
   public WeeklyActivityDtos.ActivityView getById(long id, AuthUser user) {
     WeeklyActivityDtos.ActivityView view = requireById(id);
     if (!user.canReviewWeekly() && view.ownerId() != user.id()) {

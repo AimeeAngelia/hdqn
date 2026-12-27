@@ -10,7 +10,6 @@ import {
   FormOutlined,
   FundOutlined,
   HistoryOutlined,
-  LayoutOutlined,
   ScheduleOutlined,
   SwapOutlined,
   TeamOutlined,
@@ -33,7 +32,6 @@ const RepairsPage = lazy(() => import('../pages/equipment/RepairsPage'))
 const WeeklyDashboardPage = lazy(() => import('../pages/weekly/WeeklyDashboardPage'))
 const WeeklyActivitiesPage = lazy(() => import('../pages/weekly/WeeklyActivitiesPage'))
 const WeeklyIssuesPage = lazy(() => import('../pages/weekly/WeeklyIssuesPage'))
-const WeeklyStudioPage = lazy(() => import('../pages/weekly/WeeklyStudioPage'))
 const DictsPage = lazy(() => import('../pages/system/DictsPage'))
 const UsersPage = lazy(() => import('../pages/system/UsersPage'))
 const AuditLogsPage = lazy(() => import('../pages/system/AuditLogsPage'))
@@ -241,15 +239,6 @@ export const APP_ROUTES: AppRouteConfig[] = [
     icon: <ScheduleOutlined />,
     roles: ['admin', 'editor'],
     render: () => <WeeklyIssuesPage />,
-  },
-  {
-    path: '/weekly/studio',
-    system: 'weekly',
-    group: '周历工作台',
-    label: '公众号排版导出',
-    icon: <LayoutOutlined />,
-    roles: ['admin', 'editor'],
-    render: () => <WeeklyStudioPage />,
   },
   {
     path: '/weekly/users',

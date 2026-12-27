@@ -25,7 +25,7 @@ import type { WeeklyIssue, WeeklyIssueStatus } from '../../types/weekly'
 const STATUS_OPTIONS: Array<{ value: WeeklyIssueStatus; label: string }> = [
   { value: 'draft', label: '草稿' },
   { value: 'collecting', label: '征集中' },
-  { value: 'reviewing', label: '审核排版中' },
+  { value: 'reviewing', label: '审核中' },
   { value: 'published', label: '已发布' },
   { value: 'archived', label: '已归档' },
 ]
@@ -56,10 +56,6 @@ export default function WeeklyIssuesPage() {
     form.resetFields()
     form.setFieldsValue({
       status: 'collecting',
-      endWord: 'END',
-      introText: '新的一周开启，精彩校园活动已为你备好，快快收藏这份「团团周历」，叫上小伙伴一起打卡吧！',
-      outroRed: '如有疑问，请联系对应活动负责人。',
-      outroDark: '更多校园资讯，敬请关注「河大青年」微信公众号。',
     })
     setModalOpen(true)
   }
@@ -71,10 +67,6 @@ export default function WeeklyIssuesPage() {
       dateRange: issue.dateRange,
       titlePreview: issue.titlePreview ?? undefined,
       submitDeadline: issue.submitDeadline ? dayjs(issue.submitDeadline) : undefined,
-      introText: issue.introText ?? '',
-      outroRed: issue.outroRed ?? '',
-      outroDark: issue.outroDark ?? '',
-      endWord: issue.endWord || 'END',
       status: issue.status,
     })
     setModalOpen(true)
@@ -87,10 +79,6 @@ export default function WeeklyIssuesPage() {
       dateRange: raw.dateRange.trim(),
       titlePreview: raw.titlePreview?.trim() || null,
       submitDeadline: raw.submitDeadline ? dayjs(raw.submitDeadline).format('YYYY-MM-DD HH:mm:ss') : null,
-      introText: raw.introText || null,
-      outroRed: raw.outroRed || null,
-      outroDark: raw.outroDark || null,
-      endWord: raw.endWord || 'END',
       status: raw.status as WeeklyIssueStatus,
     }
     try {
@@ -194,7 +182,7 @@ export default function WeeklyIssuesPage() {
       <div className="page-head">
         <div>
           <h1 className="page-title">周历期次管理</h1>
-          <p className="page-sub">管理每周活动征集期次、截止时间、状态流转以及推文导语结语模板</p>
+          <p className="page-sub">管理每周活动自主申报期次、截止时间与开放状态</p>
         </div>
         <Space>
           <Button icon={<ReloadOutlined />} onClick={load} loading={loading}>
@@ -247,23 +235,11 @@ export default function WeeklyIssuesPage() {
               </Col>
             )}
           </Row>
-          <Form.Item name="titlePreview" label="推文标题预览（留空自动生成）">
+          <Form.Item name="titlePreview" label="期次标题（留空自动生成）">
             <Input placeholder="团团周历丨第16周活动预告（12.14—12.20）" />
           </Form.Item>
-          <Form.Item name="submitDeadline" label="填报截止时间（可选）">
+          <Form.Item name="submitDeadline" label="申报截止时间（可选）">
             <DatePicker showTime format="YYYY-MM-DD HH:mm" style={{ width: '100%', maxWidth: 260 }} />
-          </Form.Item>
-          <Form.Item name="introText" label="开篇导语">
-            <Input.TextArea rows={3} maxLength={500} />
-          </Form.Item>
-          <Form.Item name="outroRed" label="结尾红字提示">
-            <Input.TextArea rows={2} maxLength={300} />
-          </Form.Item>
-          <Form.Item name="outroDark" label="结尾常规文字">
-            <Input.TextArea rows={2} maxLength={300} />
-          </Form.Item>
-          <Form.Item name="endWord" label="文末标识">
-            <Input style={{ width: 140 }} maxLength={32} />
           </Form.Item>
         </Form>
       </Modal>

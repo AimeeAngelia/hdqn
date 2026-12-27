@@ -423,7 +423,7 @@ export default function ActivityFormDrawer({
           <Switch checkedChildren="有" unCheckedChildren="无" />
         </Form.Item>
         {watchedHasSpeaker && (
-          <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: 12, marginBottom: 16 }}>
+          <div className="speaker-editor-box">
             {speakers.map((sp, idx) => (
               <Row gutter={[8, 8]} key={idx} style={{ marginBottom: 10 }} align="middle">
                 <Col xs={12} sm={6}>
@@ -565,16 +565,7 @@ export default function ActivityFormDrawer({
           {posters.length > 0 && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 12 }}>
               {posters.map((p, idx) => (
-                <div
-                  key={p.fileId}
-                  style={{
-                    width: 'min(170px, calc(50% - 6px))',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: 10,
-                    padding: 8,
-                    background: '#fff',
-                  }}
-                >
+                <div key={p.fileId} className="poster-preview-card">
                   <img
                     src={p.url || `/api/v1/weekly/files/${p.fileId}`}
                     alt={`海报${idx + 1}`}

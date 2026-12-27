@@ -7,12 +7,12 @@ import cn.edu.henu.hdqn.security.RequireSystem;
 import cn.edu.henu.hdqn.security.SystemRegistry;
 import cn.edu.henu.hdqn.system.audit.AuditLogView;
 import cn.edu.henu.hdqn.system.audit.AuditService;
-import cn.edu.henu.hdqn.system.dict.DictRepository;
 import cn.edu.henu.hdqn.weekly.activity.WeeklyActivityRepository;
 import cn.edu.henu.hdqn.weekly.issue.WeeklyIssueDtos;
 import cn.edu.henu.hdqn.weekly.issue.WeeklyIssueRepository;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,10 +34,9 @@ public class WeeklyDashboardController {
       long rejectedCount,
       long schoolCount,
       long collegeCount,
+      long participatingSchoolUnits,
+      long participatingCollegeUnits,
       long mySubmittedCount) {
-  }
-
-  public record UnitCoverageItem(long unitId, String unitName, long count, boolean submitted) {
   }
 
   public record TrendPoint(String label, long schoolCount, long collegeCount) {
@@ -49,8 +48,8 @@ public class WeeklyDashboardController {
   public record WeeklyDashboardView(
       WeeklyIssueDtos.IssueView activeIssue,
       Totals totals,
-      List<UnitCoverageItem> schoolUnitCoverage,
-      List<UnitCoverageItem> collegeUnitCoverage,
+      List<NameCount> schoolUnitStats,
+      List<NameCount> collegeUnitStats,
       List<TrendPoint> issueTrend,
       List<NameCount> campusDistribution,
       List<AuditLogView> recentLogs) {
@@ -58,17 +57,14 @@ public class WeeklyDashboardController {
 
   private final WeeklyIssueRepository issues;
   private final WeeklyActivityRepository activities;
-  private final DictRepository dicts;
   private final AuditService audit;
 
   public WeeklyDashboardController(
       WeeklyIssueRepository issues,
       WeeklyActivityRepository activities,
-      DictRepository dicts,
       AuditService audit) {
     this.issues = issues;
     this.activities = activities;
-    this.dicts = dicts;
     this.audit = audit;
   }
 
@@ -81,15 +77,17 @@ public class WeeklyDashboardController {
     boolean reviewer = user.canReviewWeekly();
 
     Totals totals;
-    List<UnitCoverageItem> schoolCoverage = List.of();
-    List<UnitCoverageItem> collegeCoverage = List.of();
+    List<NameCount> schoolStats = List.of();
+    List<NameCount> collegeStats = List.of();
     List<NameCount> campusDist = List.of();
 
     if (issue == null) {
-      totals = new Totals(0, 0, 0, 0, 0, 0, 0);
+      totals = new Totals(0, 0, 0, 0, 0, 0, 0, 0, 0);
     } else {
       long myCount = activities.countByIssueAndOwner(issue.id(), user.id());
       if (reviewer) {
+        schoolStats = buildActiveUnitStats(issue.id(), "school");
+        collegeStats = buildActiveUnitStats(issue.id(), "college");
         totals = new Totals(
             activities.countByIssue(issue.id()),
             activities.countByIssueAndStatus(issue.id(), "approved"),
@@ -97,9 +95,9 @@ public class WeeklyDashboardController {
             activities.countByIssueAndStatus(issue.id(), "rejected"),
             activities.countByIssueAndLevel(issue.id(), "school"),
             activities.countByIssueAndLevel(issue.id(), "college"),
+            schoolStats.size(),
+            collegeStats.size(),
             myCount);
-        schoolCoverage = buildCoverage(issue.id(), "school", "committeeunits");
-        collegeCoverage = buildCoverage(issue.id(), "college", "colleges");
         campusDist = buildCampusDistribution(issue.id());
       } else {
         long mineApproved = activities.count(new WeeklyActivityRepository.QueryFilter(
@@ -111,7 +109,7 @@ public class WeeklyDashboardController {
         totals = new Totals(myCount, mineApproved, minePending, mineRejected,
             user.isWeeklyDeptReporter() ? myCount : 0,
             user.isWeeklyCollegeReporter() ? myCount : 0,
-            myCount);
+            0, 0, myCount);
       }
     }
 
@@ -124,27 +122,20 @@ public class WeeklyDashboardController {
     List<AuditLogView> logs = reviewer ? audit.recentBySystem(SystemRegistry.WEEKLY, 10) : List.of();
 
     return ApiResponse.ok(new WeeklyDashboardView(
-        issue, totals, schoolCoverage, collegeCoverage, trend, campusDist, logs));
+        issue, totals, schoolStats, collegeStats, trend, campusDist, logs));
   }
 
-  private List<UnitCoverageItem> buildCoverage(long issueId, String level, String dictType) {
-    List<DictRepository.DictItem> units = dicts.list(dictType);
-    List<WeeklyActivityRepository.UnitCountRow> counts = activities.countByUnit(issueId, level);
-    Map<Long, Long> byId = new LinkedHashMap<>();
+  private List<NameCount> buildActiveUnitStats(long issueId, String level) {
     Map<String, Long> byName = new LinkedHashMap<>();
-    for (WeeklyActivityRepository.UnitCountRow row : counts) {
-      if (row.unitId() != null) {
-        byId.merge(row.unitId(), row.count(), Long::sum);
-      }
-      if (row.unitName() != null) {
-        byName.merge(row.unitName().trim(), row.count(), Long::sum);
+    for (WeeklyActivityRepository.UnitCountRow row : activities.countByUnit(issueId, level)) {
+      String name = row.unitName() == null ? "" : row.unitName().trim();
+      if (!name.isEmpty() && row.count() > 0) {
+        byName.merge(name, row.count(), Long::sum);
       }
     }
-    List<UnitCoverageItem> result = new ArrayList<>(units.size());
-    for (DictRepository.DictItem u : units) {
-      long cnt = byId.getOrDefault(u.id(), byName.getOrDefault(u.name().trim(), 0L));
-      result.add(new UnitCoverageItem(u.id(), u.name(), cnt, cnt > 0));
-    }
+    List<NameCount> result = new ArrayList<>(byName.size());
+    byName.forEach((name, count) -> result.add(new NameCount(name, count)));
+    result.sort(Comparator.comparingLong(NameCount::count).reversed().thenComparing(NameCount::name));
     return result;
   }
 

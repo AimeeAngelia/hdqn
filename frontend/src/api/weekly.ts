@@ -6,6 +6,7 @@ import type {
   WeeklyActivityQuery,
   WeeklyBatchImportResult,
   WeeklyDashboard,
+  WeeklyExportQuery,
   WeeklyFileView,
   WeeklyIssue,
   WeeklyIssueInput,
@@ -47,6 +48,11 @@ export const weeklyApi = {
     request<void>('/weekly/activities/reorder', {
       method: 'POST',
       body: { issueId, orderedIds },
+    }),
+  exportQuery: (query: WeeklyExportQuery) =>
+    request<WeeklyActivity[]>('/weekly/activities/export-query', {
+      method: 'POST',
+      body: query,
     }),
   batchImport: (issueId: number, items: WeeklyActivityInput[]) =>
     request<WeeklyBatchImportResult>('/weekly/activities/import', {

@@ -95,7 +95,7 @@ public final class SystemRegistry {
     if (WEEKLY.equals(systemCode)) {
       return switch (role == null ? "" : role) {
         case ROLE_ADMIN -> "周历管理员";
-        case ROLE_EDITOR -> "审核排版员";
+        case ROLE_EDITOR -> "活动审核员";
         case ROLE_DEPT_REPORTER -> "校级部门填报员";
         case ROLE_COLLEGE_REPORTER -> "院级学院填报员";
         default -> role == null ? "" : role;
@@ -104,7 +104,7 @@ public final class SystemRegistry {
     return switch (role == null ? "" : role) {
       case ROLE_ADMIN -> "管理员";
       case ROLE_MANAGER -> "库管";
-      case ROLE_EDITOR -> "审核排版员";
+      case ROLE_EDITOR -> "活动审核员";
       case ROLE_DEPT_REPORTER -> "校级部门填报员";
       case ROLE_COLLEGE_REPORTER -> "院级学院填报员";
       case ROLE_MEMBER -> "普通成员";
