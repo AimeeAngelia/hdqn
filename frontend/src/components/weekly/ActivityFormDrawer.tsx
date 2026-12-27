@@ -425,8 +425,8 @@ export default function ActivityFormDrawer({
         {watchedHasSpeaker && (
           <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: 12, marginBottom: 16 }}>
             {speakers.map((sp, idx) => (
-              <Row gutter={8} key={idx} style={{ marginBottom: 8 }} align="middle">
-                <Col span={6}>
+              <Row gutter={[8, 8]} key={idx} style={{ marginBottom: 10 }} align="middle">
+                <Col xs={12} sm={6}>
                   <Input
                     placeholder="姓名 *"
                     value={sp.name}
@@ -437,7 +437,7 @@ export default function ActivityFormDrawer({
                     }}
                   />
                 </Col>
-                <Col span={7}>
+                <Col xs={12} sm={7}>
                   <Input
                     placeholder="单位 / 职务职称"
                     value={sp.title ?? ''}
@@ -448,7 +448,7 @@ export default function ActivityFormDrawer({
                     }}
                   />
                 </Col>
-                <Col span={9}>
+                <Col xs={20} sm={9}>
                   <Input
                     placeholder="一句话简介"
                     value={sp.bio ?? ''}
@@ -459,7 +459,7 @@ export default function ActivityFormDrawer({
                     }}
                   />
                 </Col>
-                <Col span={2} style={{ textAlign: 'center' }}>
+                <Col xs={4} sm={2} style={{ textAlign: 'center' }}>
                   <Button
                     type="text"
                     danger
@@ -568,7 +568,7 @@ export default function ActivityFormDrawer({
                 <div
                   key={p.fileId}
                   style={{
-                    width: 170,
+                    width: 'min(170px, calc(50% - 6px))',
                     border: '1px solid #e2e8f0',
                     borderRadius: 10,
                     padding: 8,

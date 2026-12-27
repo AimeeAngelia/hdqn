@@ -1,17 +1,19 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { Dropdown, Layout, Menu, Spin } from 'antd'
+import { Drawer, Dropdown, Layout, Menu, Spin } from 'antd'
 import {
   DownOutlined,
   HomeOutlined,
   KeyOutlined,
   LogoutOutlined,
   MenuFoldOutlined,
+  MenuOutlined,
   MenuUnfoldOutlined,
   SwapOutlined,
 } from '@ant-design/icons'
 import { authApi } from './api/auth'
 import { AuthProvider, useAuth, type AuthContextValue } from './context/AuthContext'
+import { useIsMobile } from './hooks/useIsMobile'
 import type { Role, SystemCode, User } from './types/common'
 import LoginPage from './pages/auth/LoginPage'
 import ChangePasswordModal from './components/common/ChangePasswordModal'
@@ -41,7 +43,9 @@ function Shell() {
   const { user, isSuperAdmin, accessibleSystems, roleIn, onLogout } = auth
   const navigate = useNavigate()
   const location = useLocation()
+  const isMobile = useIsMobile(768)
   const [collapsed, setCollapsed] = useState(false)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [passwordOpen, setPasswordOpen] = useState(false)
 
   const fallbackSystem = accessibleSystems[0] ?? 'ledger'
@@ -52,6 +56,8 @@ function Shell() {
   const selectedKey = resolveSelectedKey(location.pathname)
   const menuItems = useMemo(() => buildMenuItems(auth, activeSystem), [auth, activeSystem])
   const defaultRoute = resolveDefaultRoute(user)
+  const currentPageLabel =
+    APP_ROUTES.find((r) => r.path === selectedKey)?.label ?? activeMeta.name
 
   const isElevatedInActive =
     isSuperAdmin || activeRole === 'admin' || activeRole === 'super_admin'
@@ -76,22 +82,27 @@ function Shell() {
                 ? '台账成员 · 新增及管理本人记录'
                 : '设备成员 · 查看器材与借还报修'
 
-  return (
-    <Layout style={{ minHeight: '100vh' }}>
-      <Sider
-        className="app-sider"
-        width={240}
-        collapsedWidth={72}
-        theme="dark"
-        collapsible
-        collapsed={collapsed}
-        onCollapse={setCollapsed}
-        breakpoint="lg"
-        trigger={null}
-      >
-        <div className={`brand${collapsed ? ' brand-collapsed' : ''}`}>
+  const userDropdownItems = [
+    { key: 'password', icon: <KeyOutlined />, label: '修改密码' },
+    { key: 'home', icon: <HomeOutlined />, label: '返回门户首页' },
+    { type: 'divider' as const },
+    { key: 'logout', icon: <LogoutOutlined />, label: '退出登录', danger: true },
+  ]
+
+  const handleUserMenuClick = ({ key }: { key: string }) => {
+    setMobileNavOpen(false)
+    if (key === 'password') setPasswordOpen(true)
+    if (key === 'home') window.location.href = '/'
+    if (key === 'logout') authApi.logout().finally(onLogout)
+  }
+
+  const renderSidebarContent = (isDrawer: boolean) => {
+    const isCollapsed = isDrawer ? false : collapsed
+    return (
+      <>
+        <div className={`brand${isCollapsed ? ' brand-collapsed' : ''}`}>
           <div className="brand-mark">青</div>
-          {!collapsed && (
+          {!isCollapsed && (
             <div className="brand-text">
               <div className="brand-title">{activeMeta.name}</div>
               <div className="brand-sub">{activeMeta.subTitle}</div>
@@ -100,7 +111,7 @@ function Shell() {
         </div>
 
         {accessibleSystems.length > 1 && (
-          <div className={`system-switcher-wrap${collapsed ? ' collapsed' : ''}`}>
+          <div className={`system-switcher-wrap${isCollapsed ? ' collapsed' : ''}`}>
             <Dropdown
               trigger={['click']}
               placement="bottomLeft"
@@ -115,12 +126,13 @@ function Shell() {
                   if (target !== activeSystem) {
                     navigate(SYSTEM_META[target].defaultPath)
                   }
+                  if (isDrawer) setMobileNavOpen(false)
                 },
               }}
             >
-              <button type="button" className={`system-switcher${collapsed ? ' collapsed' : ''}`} title="切换子系统">
+              <button type="button" className={`system-switcher${isCollapsed ? ' collapsed' : ''}`} title="切换子系统">
                 <SwapOutlined />
-                {!collapsed && (
+                {!isCollapsed && (
                   <>
                     <span className="system-switcher-label">切换系统</span>
                     <DownOutlined style={{ fontSize: 10, opacity: 0.65 }} />
@@ -131,7 +143,7 @@ function Shell() {
           </div>
         )}
 
-        {!collapsed && (
+        {!isCollapsed && (
           <div className={`role-banner ${roleBannerClass}`}>
             <span className="role-dot" />
             {roleBannerText}
@@ -142,7 +154,10 @@ function Shell() {
           theme="dark"
           mode="inline"
           selectedKeys={[selectedKey]}
-          onClick={({ key }) => navigate(key)}
+          onClick={({ key }) => {
+            navigate(key)
+            if (isDrawer) setMobileNavOpen(false)
+          }}
           items={menuItems}
         />
 
@@ -151,22 +166,13 @@ function Shell() {
             trigger={['click']}
             placement="topLeft"
             menu={{
-              items: [
-                { key: 'password', icon: <KeyOutlined />, label: '修改口令' },
-                { key: 'home', icon: <HomeOutlined />, label: '返回门户首页' },
-                { type: 'divider' },
-                { key: 'logout', icon: <LogoutOutlined />, label: '退出登录', danger: true },
-              ],
-              onClick: ({ key }) => {
-                if (key === 'password') setPasswordOpen(true)
-                if (key === 'home') window.location.href = '/'
-                if (key === 'logout') authApi.logout().finally(onLogout)
-              },
+              items: userDropdownItems,
+              onClick: handleUserMenuClick,
             }}
           >
-            <button type="button" className={`user-chip${collapsed ? ' collapsed' : ''}`}>
+            <button type="button" className={`user-chip${isCollapsed ? ' collapsed' : ''}`}>
               <span className="user-avatar">{(user.displayName || user.username).slice(0, 1)}</span>
-              {!collapsed && (
+              {!isCollapsed && (
                 <span className="user-meta">
                   <span className="user-name">{user.displayName || user.username}</span>
                   <span className="user-role">
@@ -174,17 +180,81 @@ function Shell() {
                   </span>
                 </span>
               )}
-              {!collapsed && <DownOutlined style={{ fontSize: 10, color: 'rgba(255,255,255,.45)' }} />}
+              {!isCollapsed && <DownOutlined style={{ fontSize: 10, color: 'rgba(255,255,255,.45)' }} />}
             </button>
           </Dropdown>
-          <button type="button" className="sider-link" onClick={() => setCollapsed(!collapsed)}>
-            {collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-            {!collapsed && <span>收起菜单</span>}
-          </button>
+          {!isDrawer && (
+            <button type="button" className="sider-link" onClick={() => setCollapsed(!collapsed)}>
+              {collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+              {!collapsed && <span>收起菜单</span>}
+            </button>
+          )}
         </div>
-      </Sider>
+      </>
+    )
+  }
+
+  return (
+    <Layout style={{ minHeight: '100vh' }}>
+      {!isMobile && (
+        <Sider
+          className="app-sider"
+          width={240}
+          collapsedWidth={72}
+          theme="dark"
+          collapsible
+          collapsed={collapsed}
+          onCollapse={setCollapsed}
+          breakpoint="lg"
+          trigger={null}
+        >
+          {renderSidebarContent(false)}
+        </Sider>
+      )}
+
+      {isMobile && (
+        <Drawer
+          open={mobileNavOpen}
+          onClose={() => setMobileNavOpen(false)}
+          placement="left"
+          width={268}
+          closable={false}
+          className="app-mobile-drawer"
+          styles={{ body: { padding: 0, display: 'flex', flexDirection: 'column', height: '100%' } }}
+        >
+          <div className="app-mobile-drawer-inner">{renderSidebarContent(true)}</div>
+        </Drawer>
+      )}
 
       <Layout>
+        {isMobile && (
+          <header className="app-mobile-header">
+            <button
+              type="button"
+              className="app-mobile-menu-btn"
+              aria-label="打开导航菜单"
+              onClick={() => setMobileNavOpen(true)}
+            >
+              <MenuOutlined />
+            </button>
+            <div className="app-mobile-header-title">
+              <span className="app-mobile-sys">{activeMeta.name}</span>
+              <span className="app-mobile-page">{currentPageLabel}</span>
+            </div>
+            <Dropdown
+              trigger={['click']}
+              placement="bottomRight"
+              menu={{
+                items: userDropdownItems,
+                onClick: handleUserMenuClick,
+              }}
+            >
+              <button type="button" className="app-mobile-avatar" aria-label="账号菜单">
+                {(user.displayName || user.username).slice(0, 1)}
+              </button>
+            </Dropdown>
+          </header>
+        )}
         <Content className="app-content">
           <ErrorBoundary resetKey={location.pathname}>
             <Suspense fallback={<PageLoading />}>

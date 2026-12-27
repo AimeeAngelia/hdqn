@@ -2,11 +2,13 @@ import { useCallback, useEffect, useState } from 'react'
 import {
   Button,
   Card,
+  Col,
   DatePicker,
   Form,
   Input,
   Modal,
   Popconfirm,
+  Row,
   Select,
   Space,
   Table,
@@ -226,24 +228,30 @@ export default function WeeklyIssuesPage() {
         destroyOnClose
       >
         <Form form={form} layout="vertical" style={{ marginTop: 12 }}>
-          <Space style={{ width: '100%' }} size={12} align="start">
-            <Form.Item name="weekLabel" label="周次" rules={[{ required: true, message: '请输入周次' }]} style={{ width: 160 }}>
-              <Input placeholder="例如：第16周" />
-            </Form.Item>
-            <Form.Item name="dateRange" label="日期范围" rules={[{ required: true, message: '请输入日期范围' }]} style={{ width: 200 }}>
-              <Input placeholder="例如：12.14—12.20" />
-            </Form.Item>
-            {!editing && (
-              <Form.Item name="status" label="初始状态" style={{ width: 160 }}>
-                <Select options={STATUS_OPTIONS} />
+          <Row gutter={12}>
+            <Col xs={24} sm={editing ? 12 : 8}>
+              <Form.Item name="weekLabel" label="周次" rules={[{ required: true, message: '请输入周次' }]}>
+                <Input placeholder="例如：第16周" />
               </Form.Item>
+            </Col>
+            <Col xs={24} sm={editing ? 12 : 8}>
+              <Form.Item name="dateRange" label="日期范围" rules={[{ required: true, message: '请输入日期范围' }]}>
+                <Input placeholder="例如：12.14—12.20" />
+              </Form.Item>
+            </Col>
+            {!editing && (
+              <Col xs={24} sm={8}>
+                <Form.Item name="status" label="初始状态">
+                  <Select options={STATUS_OPTIONS} />
+                </Form.Item>
+              </Col>
             )}
-          </Space>
+          </Row>
           <Form.Item name="titlePreview" label="推文标题预览（留空自动生成）">
             <Input placeholder="团团周历丨第16周活动预告（12.14—12.20）" />
           </Form.Item>
           <Form.Item name="submitDeadline" label="填报截止时间（可选）">
-            <DatePicker showTime format="YYYY-MM-DD HH:mm" style={{ width: 260 }} />
+            <DatePicker showTime format="YYYY-MM-DD HH:mm" style={{ width: '100%', maxWidth: 260 }} />
           </Form.Item>
           <Form.Item name="introText" label="开篇导语">
             <Input.TextArea rows={3} maxLength={500} />

@@ -143,6 +143,7 @@ export default function DictsPage({ scope }: { scope: SystemCode }) {
           loading={loading}
           dataSource={items}
           pagination={false}
+          scroll={{ x: 460 }}
           columns={[
             { title: 'ID', dataIndex: 'id', width: 80 },
             { title: '名称', dataIndex: 'name' },

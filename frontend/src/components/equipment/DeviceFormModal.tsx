@@ -75,7 +75,7 @@ export default function DeviceFormModal({
     >
       <Form form={form} layout="vertical" style={{ marginTop: 12 }}>
         <Row gutter={16}>
-          <Col span={12}>
+          <Col xs={24} sm={12}>
             <Form.Item
               name="code"
               label="设备编号"
@@ -84,14 +84,14 @@ export default function DeviceFormModal({
               <Input placeholder="例如：HDQN-CAM-001" disabled={Boolean(editing)} maxLength={64} />
             </Form.Item>
           </Col>
-          <Col span={12}>
+          <Col xs={24} sm={12}>
             <Form.Item name="name" label="设备名称" rules={[{ required: true, message: '请填写设备名称' }]}>
               <Input placeholder="例如：索尼 A7M4 相机" maxLength={160} />
             </Form.Item>
           </Col>
         </Row>
         <Row gutter={16}>
-          <Col span={12}>
+          <Col xs={24} sm={12}>
             <Form.Item name="categoryId" label="设备分类">
               <Select
                 allowClear
@@ -100,7 +100,7 @@ export default function DeviceFormModal({
               />
             </Form.Item>
           </Col>
-          <Col span={12}>
+          <Col xs={24} sm={12}>
             <Form.Item name="locationId" label="存放位置">
               <Select
                 allowClear
@@ -111,12 +111,12 @@ export default function DeviceFormModal({
           </Col>
         </Row>
         <Row gutter={16}>
-          <Col span={12}>
+          <Col xs={24} sm={12}>
             <Form.Item name="model" label="型号">
               <Input placeholder="例如：ILCE-7M4" maxLength={120} />
             </Form.Item>
           </Col>
-          <Col span={12}>
+          <Col xs={24} sm={12}>
             <Form.Item name="owner" label="责任人 / 保管人">
               <Input placeholder="可选" maxLength={64} />
             </Form.Item>
@@ -126,17 +126,17 @@ export default function DeviceFormModal({
           <Input placeholder="例如：全画幅 3300 万像素 / 4K60P" maxLength={255} />
         </Form.Item>
         <Row gutter={16}>
-          <Col span={8}>
+          <Col xs={24} sm={8}>
             <Form.Item name="purchaseDate" label="购入日期">
               <DatePicker style={{ width: '100%' }} />
             </Form.Item>
           </Col>
-          <Col span={8}>
+          <Col xs={24} sm={8}>
             <Form.Item name="price" label="购入金额（元）">
               <InputNumber style={{ width: '100%' }} min={0} precision={2} placeholder="0.00" />
             </Form.Item>
           </Col>
-          <Col span={8}>
+          <Col xs={24} sm={8}>
             <Form.Item name="supplier" label="供应商">
               <Input placeholder="可选" maxLength={120} />
             </Form.Item>

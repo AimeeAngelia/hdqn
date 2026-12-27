@@ -177,6 +177,7 @@ export default function AuditLogsPage({ scope }: { scope: SystemCode }) {
             options={users.map((u) => ({ value: u, label: u }))}
           />
           <DatePicker.RangePicker
+            style={{ maxWidth: '100%' }}
             onChange={(v) => {
               setRange(v)
               setPage(1)

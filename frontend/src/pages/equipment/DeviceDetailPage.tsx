@@ -46,7 +46,7 @@ export default function DeviceDetailPage() {
   return (
     <div className="page-wrap">
       <div className="page-head">
-        <Space>
+        <Space wrap>
           <Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/equipment/devices')}>
             返回台账
           </Button>
@@ -91,6 +91,7 @@ export default function DeviceDetailPage() {
                   rowKey="id"
                   size="small"
                   pagination={false}
+                  scroll={{ x: 660 }}
                   dataSource={borrows}
                   columns={[
                     { title: '借用人', dataIndex: 'applicantName', width: 100 },
@@ -118,6 +119,7 @@ export default function DeviceDetailPage() {
                   rowKey="id"
                   size="small"
                   pagination={false}
+                  scroll={{ x: 560 }}
                   dataSource={repairs}
                   columns={[
                     { title: '报修人', dataIndex: 'reporterName', width: 100 },
@@ -142,6 +144,7 @@ export default function DeviceDetailPage() {
                   rowKey="id"
                   size="small"
                   pagination={false}
+                  scroll={{ x: 520 }}
                   dataSource={logs}
                   columns={[
                     { title: '操作人', width: 100, render: (_, r) => r.displayName || r.username },

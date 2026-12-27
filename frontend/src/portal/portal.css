@@ -496,9 +496,20 @@ footer{background:var(--ink);color:#fff;border-top:1px solid rgba(255,255,255,.0
 }
 @media (max-width:600px){
   .hero{padding-top:104px}
-  .hero-title{font-size:clamp(64px,18vw,110px)}
+  .hero-title{font-size:clamp(54px,16vw,100px)}
+  .hero-art{max-width:260px}
+  .pill-tag{left:0;top:4%;font-size:10px;padding:7px 12px}
+  .pill-tag.two{right:0;bottom:28%}
+  .sticker{right:0;bottom:4%;width:88px;height:88px}
+  .strip a{flex:1 1 50%;min-width:50%}
+  .strip a:hover{flex:1 1 50%}
   .hero-stats{gap:18px}
   .stat b{font-size:22px}
+  .quote{padding:24px 20px}
+  .steps{padding-left:38px}
+  .steps-wrap .fill,.steps::before{left:9px}
+  .step::before{left:-36px}
+  .band-title{padding:14px 18px;transform:none}
   .band-grid{grid-template-columns:1fr}
   .foot{flex-direction:column;align-items:flex-start}
   .nav{padding:16px 5vw}

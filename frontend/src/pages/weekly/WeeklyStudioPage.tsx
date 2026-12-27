@@ -245,11 +245,11 @@ export default function WeeklyStudioPage() {
               <Input.TextArea rows={3} value={introText} onChange={(e) => setIntroText(e.target.value)} />
             </div>
             <Row gutter={12}>
-              <Col span={12}>
+              <Col xs={24} sm={12}>
                 <div style={{ fontSize: 12, color: '#64748b', marginBottom: 4 }}>结尾红字提示</div>
                 <Input.TextArea rows={2} value={outroRed} onChange={(e) => setOutroRed(e.target.value)} />
               </Col>
-              <Col span={12}>
+              <Col xs={24} sm={12}>
                 <div style={{ fontSize: 12, color: '#64748b', marginBottom: 4 }}>结尾常规文字</div>
                 <Input.TextArea rows={2} value={outroDark} onChange={(e) => setOutroDark(e.target.value)} />
               </Col>
@@ -275,8 +275,8 @@ export default function WeeklyStudioPage() {
         <Col xs={24} xl={11} style={{ display: 'flex', justifyContent: 'center' }}>
           <div
             style={{
-              width: 390,
-              maxWidth: '100%',
+              width: '100%',
+              maxWidth: 390,
               borderRadius: 18,
               overflow: 'hidden',
               background: '#f9eddf',
