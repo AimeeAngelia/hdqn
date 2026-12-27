@@ -25,14 +25,14 @@
 ### 方式一：在线一键安装（拉取 GitHub Release 预构建包，免编译）
 
 ```bash
-bash <(curl -fsSL https://ghfast.top/https://github.com/AimeeAngelia/hdqn/releases/latest/download/hdqn-online-install.sh)
+bash <(curl -fsSL https://gh-proxy.com/https://github.com/AimeeAngelia/hdqn/releases/latest/download/hdqn-online-install.sh)
 ```
 
-> 备用镜像：`https://gh-proxy.com/https://github.com/AimeeAngelia/hdqn/releases/latest/download/hdqn-online-install.sh`，海外服务器可直连 `https://github.com/AimeeAngelia/hdqn/releases/latest/download/hdqn-online-install.sh`。
+> 备用镜像：`https://ghfast.top/https://github.com/AimeeAngelia/hdqn/releases/latest/download/hdqn-online-install.sh`，海外服务器可直连 `https://github.com/AimeeAngelia/hdqn/releases/latest/download/hdqn-online-install.sh`。
 
 ### 方式二：离线完整版安装（内置 Linux x64 便携 JRE 17）
 
-直接从 [GitHub Releases](https://github.com/AimeeAngelia/hdqn/releases) 下载 `hdqn-offline-2.0.0-linux-amd64.tar.gz`（国内加速：`https://ghfast.top/https://github.com/AimeeAngelia/hdqn/releases/download/v2.0.0/hdqn-offline-2.0.0-linux-amd64.tar.gz`），上传到目标服务器解压后执行：
+直接从 [GitHub Releases](https://github.com/AimeeAngelia/hdqn/releases) 下载 `hdqn-offline-2.0.0-linux-amd64.tar.gz`（国内加速：`https://gh-proxy.com/https://github.com/AimeeAngelia/hdqn/releases/download/v2.0.0/hdqn-offline-2.0.0-linux-amd64.tar.gz`），上传到目标服务器解压后执行：
 
 ```bash
 tar -xzf hdqn-offline-2.0.0-linux-amd64.tar.gz

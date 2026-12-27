@@ -9,10 +9,10 @@
 ## 一、在线一键安装（推荐，拉取 GitHub Release 预构建包）
 
 ```bash
-bash <(curl -fsSL https://ghfast.top/https://github.com/AimeeAngelia/hdqn/releases/latest/download/hdqn-online-install.sh)
+bash <(curl -fsSL https://gh-proxy.com/https://github.com/AimeeAngelia/hdqn/releases/latest/download/hdqn-online-install.sh)
 ```
 
-> 备用镜像：`https://gh-proxy.com/https://github.com/AimeeAngelia/hdqn/releases/latest/download/hdqn-online-install.sh`；海外环境可直连 `https://github.com/AimeeAngelia/hdqn/releases/latest/download/hdqn-online-install.sh`。
+> 备用镜像：`https://ghfast.top/https://github.com/AimeeAngelia/hdqn/releases/latest/download/hdqn-online-install.sh`；海外环境可直连 `https://github.com/AimeeAngelia/hdqn/releases/latest/download/hdqn-online-install.sh`。
 
 脚本会自动完成以下步骤：
 1. 选择运行方式：`1) Docker Compose（推荐）` 或 `2) systemd 裸机服务`；
@@ -30,8 +30,8 @@ bash <(curl -fsSL https://ghfast.top/https://github.com/AimeeAngelia/hdqn/releas
 ### 1. 直接下载官方 Release 离线包（推荐）
 
 前往 [GitHub Releases v2.0.0](https://github.com/AimeeAngelia/hdqn/releases/tag/v2.0.0) 下载 `hdqn-offline-2.0.0-linux-amd64.tar.gz`（内置 Linux x64 便携 Temurin JRE 17）：
-- 国内加速：`https://ghfast.top/https://github.com/AimeeAngelia/hdqn/releases/download/v2.0.0/hdqn-offline-2.0.0-linux-amd64.tar.gz`
-- 备用镜像：`https://gh-proxy.com/https://github.com/AimeeAngelia/hdqn/releases/download/v2.0.0/hdqn-offline-2.0.0-linux-amd64.tar.gz`
+- 国内加速：`https://gh-proxy.com/https://github.com/AimeeAngelia/hdqn/releases/download/v2.0.0/hdqn-offline-2.0.0-linux-amd64.tar.gz`
+- 备用镜像：`https://ghfast.top/https://github.com/AimeeAngelia/hdqn/releases/download/v2.0.0/hdqn-offline-2.0.0-linux-amd64.tar.gz`
 - 直连下载：`https://github.com/AimeeAngelia/hdqn/releases/download/v2.0.0/hdqn-offline-2.0.0-linux-amd64.tar.gz`
 
 ### 2. 或在构建机自行生成全离线包

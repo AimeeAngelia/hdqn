@@ -4,7 +4,7 @@ set -euo pipefail
 # ==============================================================================
 #  HDQN 综合管理平台 · 交互式安装向导
 #  支持：
-#    1) 在线安装：bash <(curl -fsSL https://ghfast.top/https://github.com/AimeeAngelia/hdqn/releases/latest/download/hdqn-online-install.sh)
+#    1) 在线安装：bash <(curl -fsSL https://gh-proxy.com/https://github.com/AimeeAngelia/hdqn/releases/latest/download/hdqn-online-install.sh)
 #       （默认拉取 GitHub Release 预构建包并自动回退国内加速镜像；安装 Docker 使用阿里云镜像源）
 #    2) 离线安装：解压离线完整包后执行 bash install.sh
 #       （自动探测 offline-manifest.json、内置 JRE 17、离线 Docker .deb 与容器镜像）
@@ -243,7 +243,7 @@ download_with_mirrors() {
   local raw_url="$1"
   local dest="$2"
   if [[ "$raw_url" == https://github.com/* ]]; then
-    for prefix in "https://ghfast.top/" "https://gh-proxy.com/" ""; do
+    for prefix in "https://gh-proxy.com/" "https://ghfast.top/" ""; do
       info "尝试下载：${prefix}${raw_url}"
       if curl -fL --connect-timeout 10 --max-time 300 "${prefix}${raw_url}" -o "$dest"; then
         return 0

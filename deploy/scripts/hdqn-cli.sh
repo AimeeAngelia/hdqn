@@ -319,7 +319,7 @@ cmd_update() {
     local tmpdir ok_dl src
     tmpdir="$(mktemp -d)"
     ok_dl=false
-    for prefix in "https://ghfast.top/" "https://gh-proxy.com/" ""; do
+    for prefix in "https://gh-proxy.com/" "https://ghfast.top/" ""; do
       info "正在下载预构建发布包：${prefix}${dl_url}"
       if curl -fL --connect-timeout 10 --max-time 300 "${prefix}${dl_url}" -o "$tmpdir/release.tar.gz"; then
         ok_dl=true

@@ -6,14 +6,14 @@
 
 ## 一、在线安装包从哪里拉取？
 
-- **默认安装包来源**：GitHub 公开仓库 [`https://github.com/AimeeAngelia/hdqn`](https://github.com/AimeeAngelia/hdqn) 的 [GitHub Releases](https://github.com/AimeeAngelia/hdqn/releases)（`install.sh` 与 `hdqn update` 均默认拉取预构建包，内置国内下载加速代理 `ghfast.top` / `gh-proxy.com` 自动回退），同时支持通过环境变量自定义来源：
+- **默认安装包来源**：GitHub 公开仓库 [`https://github.com/AimeeAngelia/hdqn`](https://github.com/AimeeAngelia/hdqn) 的 [GitHub Releases](https://github.com/AimeeAngelia/hdqn/releases)（`install.sh` 与 `hdqn update` 均默认拉取预构建包，内置国内下载加速代理 `gh-proxy.com` / `ghfast.top` 自动回退），同时支持通过环境变量自定义来源：
   - `HDQN_GITHUB_REPO`：替换为自定义 GitHub 仓库（默认 `AimeeAngelia/hdqn`）
   - `HDQN_RELEASE_VERSION`：指定发布标签版本（默认 `latest`）
   - `HDQN_RELEASE_TARBALL`：直接下载自定义 `.tar.gz` 发布包（低配服务器免现场 Maven/npm 编译）
   - `HDQN_REPO_URL` / `HDQN_REPO_BRANCH`：源码回退模式使用的 Git 仓库与分支（仅当清空 `HDQN_GITHUB_REPO` 时启用）
 - **一键在线安装命令**：
   ```bash
-  bash <(curl -fsSL https://ghfast.top/https://github.com/AimeeAngelia/hdqn/releases/latest/download/hdqn-online-install.sh)
+  bash <(curl -fsSL https://gh-proxy.com/https://github.com/AimeeAngelia/hdqn/releases/latest/download/hdqn-online-install.sh)
   ```
 - **国内构建加速**：
   - 安装 Docker 时默认调用 `https://get.docker.com | sh -s -- --mirror Aliyun`（失败自动回退官方源）；
@@ -25,7 +25,7 @@
 >   - `hdqn-release-linux-amd64.tar.gz`（在线模式对应的预构建运行包，服务器免编译 20 秒装完）
 >   - `hdqn-offline-2.0.0-linux-amd64.tar.gz`（离线完整包，**内嵌 Linux x64 便携 Temurin JRE 17**，POSIX 原生打包，配合 `systemd + SQLite` 零依赖即装即用）
 >   - `SHA256SUMS.txt`
-> - 离线包直下（`v2.0.0`）：[国内加速下载](https://ghfast.top/https://github.com/AimeeAngelia/hdqn/releases/download/v2.0.0/hdqn-offline-2.0.0-linux-amd64.tar.gz) · [备用镜像](https://gh-proxy.com/https://github.com/AimeeAngelia/hdqn/releases/download/v2.0.0/hdqn-offline-2.0.0-linux-amd64.tar.gz) · [GitHub 直连](https://github.com/AimeeAngelia/hdqn/releases/download/v2.0.0/hdqn-offline-2.0.0-linux-amd64.tar.gz)
+> - 离线包直下（`v2.0.0`）：[国内加速下载](https://gh-proxy.com/https://github.com/AimeeAngelia/hdqn/releases/download/v2.0.0/hdqn-offline-2.0.0-linux-amd64.tar.gz) · [备用镜像](https://ghfast.top/https://github.com/AimeeAngelia/hdqn/releases/download/v2.0.0/hdqn-offline-2.0.0-linux-amd64.tar.gz) · [GitHub 直连](https://github.com/AimeeAngelia/hdqn/releases/download/v2.0.0/hdqn-offline-2.0.0-linux-amd64.tar.gz)
 > - 如需在本地构建全套安装包，可执行 `bash tools/build-release-packages.sh --with-jre` 或 `pwsh tools/build-release-packages.ps1 -WithJre`。
 
 ---
